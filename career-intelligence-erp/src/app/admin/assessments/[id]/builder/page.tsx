@@ -763,7 +763,7 @@ export default function AssessmentBuilderPage() {
                               {/* Award rows */}
                               <div className="space-y-1.5">
                                 {Object.entries(opt.dims || {}).map(([dimKey, dimVal]) => (
-                                  <div key={`${opt.id}-${dimKey}`} className="flex items-center gap-2 bg-[#FAF6F0] border border-[#DFD7CB] rounded-lg px-2 py-1.5">
+                                  <div key={`${opt.id}-${dimKey}`} className="flex items-center gap-2">
                                     {/* Dimension selector */}
                                     <select
                                       value={dimKey}
@@ -779,7 +779,7 @@ export default function AssessmentBuilderPage() {
                                         if (opts[oidx].secondaryDim === dimKey) opts[oidx].secondaryDim = newKey
                                         updateCurrentQuestion({ options: opts })
                                       }}
-                                      className="flex-1 h-7 px-2 rounded-md border border-[#DFD7CB] text-[11px] bg-white font-medium text-[#2C2621] focus:outline-none"
+                                      className="flex-1 h-8 px-2 rounded-lg border border-[#DFD7CB] text-[11px] bg-white font-medium text-[#2C2621] focus:outline-none focus:border-[#A36B40]"
                                     >
                                       {DIMENSIONS.map((d) => (
                                         <option key={d.id} value={d.id} disabled={d.id !== dimKey && Object.keys(opt.dims || {}).includes(d.id)}>
@@ -789,37 +789,27 @@ export default function AssessmentBuilderPage() {
                                     </select>
 
                                     {/* Score input */}
-                                    <div className="flex items-center gap-1 shrink-0">
-                                      <span className="text-[10px] font-bold text-[#7A7067]">+</span>
-                                      <input
-                                        type="number"
-                                        min={1}
-                                        max={5}
-                                        value={dimVal}
-                                        onChange={(e) => {
-                                          const opts = [...currentQ.options]
-                                          const newVal = Math.max(1, Math.min(5, Number(e.target.value) || 1))
-                                          opts[oidx].dims = { ...opts[oidx].dims, [dimKey]: newVal }
-                                          const entries = Object.entries(opts[oidx].dims).sort((a, b) => b[1] - a[1])
-                                          opts[oidx].primaryDim = entries[0]?.[0]
-                                          opts[oidx].secondaryDim = entries[1]?.[0]
-                                          updateCurrentQuestion({ options: opts })
-                                        }}
-                                        className="w-12 h-7 px-2 rounded-md border border-[#DFD7CB] text-[11px] font-bold text-[#A36B40] text-center bg-white focus:outline-none focus:border-[#A36B40]"
-                                      />
-                                    </div>
-
-                                    {/* Live pill */}
-                                    <span className="text-[9px] font-bold bg-white text-[#A36B40] border border-[#DFD7CB] px-1.5 py-0.5 rounded-full shrink-0 hidden sm:inline-block">
-                                      {DIMENSIONS.find(d => d.id === dimKey)?.name || dimKey} (+{dimVal})
-                                    </span>
+                                    <input
+                                      type="number"
+                                      min={1}
+                                      max={5}
+                                      value={dimVal}
+                                      onChange={(e) => {
+                                        const opts = [...currentQ.options]
+                                        const newVal = Math.max(1, Math.min(5, Number(e.target.value) || 1))
+                                        opts[oidx].dims = { ...opts[oidx].dims, [dimKey]: newVal }
+                                        const entries = Object.entries(opts[oidx].dims).sort((a, b) => b[1] - a[1])
+                                        opts[oidx].primaryDim = entries[0]?.[0]
+                                        opts[oidx].secondaryDim = entries[1]?.[0]
+                                        updateCurrentQuestion({ options: opts })
+                                      }}
+                                      className="w-14 h-8 px-2 rounded-lg border border-[#DFD7CB] text-[11px] font-bold text-[#A36B40] text-center bg-white focus:outline-none focus:border-[#A36B40]"
+                                    />
 
                                     {/* Remove */}
-                                    <Button
+                                    <button
                                       type="button"
-                                      variant="ghost"
-                                      size="sm"
-                                      className="h-6 w-6 p-0 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-md shrink-0"
+                                      className="h-8 w-8 flex items-center justify-center text-[#7A7067] hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors shrink-0"
                                       onClick={() => {
                                         const opts = [...currentQ.options]
                                         const newDims = { ...opts[oidx].dims }
@@ -831,16 +821,15 @@ export default function AssessmentBuilderPage() {
                                         updateCurrentQuestion({ options: opts })
                                       }}
                                     >
-                                      <X className="w-3 h-3" />
-                                    </Button>
+                                      <X className="w-3.5 h-3.5" />
+                                    </button>
                                   </div>
                                 ))}
                               </div>
 
-                              {/* Live Preview Strip */}
+                              {/* Awards pill summary */}
                               {dims.length > 0 && (
-                                <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-                                  <span className="text-[9px] font-black text-[#7A7067] uppercase">Preview:</span>
+                                <div className="flex items-center gap-1.5 flex-wrap">
                                   {Object.entries(opt.dims || {})
                                     .sort((a, b) => b[1] - a[1])
                                     .map(([k, v]) => (
