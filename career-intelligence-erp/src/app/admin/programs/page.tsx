@@ -50,11 +50,6 @@ export default async function AdminProgramsPage({
       {/* Header */}
       <div className="bg-white border border-[#DFD7CB] rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
         <div>
-          <div className="flex items-center gap-2 mb-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#A36B40] bg-[#FAF6F0] px-3 py-1 rounded-full border border-[#DFD7CB]">
-              <Building2 className="w-3.5 h-3.5 text-[#A36B40]" /> Sandip University Academic Registry
-            </span>
-          </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#2C2621] tracking-tight">
             Academic Degree Programs & Syllabi Directory
           </h1>

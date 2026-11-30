@@ -336,9 +336,6 @@ function AdminAssessmentsContent() {
       {/* Top Banner */}
       <div className="bg-white border border-[#DFD7CB] rounded-3xl p-6 sm:p-8 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="space-y-2 max-w-2xl">
-          <Badge className="bg-[#FAF6F0] text-[#A36B40] border-[#DFD7CB] gap-1.5 font-bold text-xs px-3 py-1">
-            <BookOpen className="w-3.5 h-3.5" /> Institutional Assessment Console
-          </Badge>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#2C2621] tracking-tight">
             Assessments & Question Bank
           </h1>

@@ -94,11 +94,6 @@ export default async function AdminStudentsPage() {
       {/* Redesigned Hero Header Banner */}
       <div className="bg-white border border-[#DFD7CB] rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
         <div className="max-w-2xl">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#A36B40] bg-[#FAF6F0] px-3 py-1 rounded-full border border-[#A36B40]/30">
-              <GraduationCap className="w-3.5 h-3.5" /> University Student Directory
-            </span>
-          </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#2C2621] tracking-tight">
             Students & Assigned Mentors
           </h1>
