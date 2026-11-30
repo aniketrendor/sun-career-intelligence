@@ -89,6 +89,7 @@ export function TwoStageAssessmentView({
     initialSituation || (initialPathway === 'UG' ? 'Class 12 completed' : "Bachelor's completed")
   )
   const [stream, setStream] = useState(initialStream || 'ALL')
+  const [focusFaculty, setFocusFaculty] = useState<'ALL' | 'COM' | 'ARTS' | 'PCB' | 'PCM'>('ALL')
   const [previousField, setPreviousField] = useState(initialPreviousField || 'General / Multi-Disciplinary')
   const [priorProgramme, setPriorProgramme] = useState(initialProgram || '')
   const [highestQualification, setHighestQualification] = useState(
@@ -149,6 +150,7 @@ export function TwoStageAssessmentView({
         if (parsed.applicantName) setApplicantName(parsed.applicantName)
         if (parsed.situation) setSituation(parsed.situation)
         if (parsed.stream) setStream(parsed.stream)
+        if (parsed.focusFaculty) setFocusFaculty(parsed.focusFaculty)
         if (parsed.previousField) setPreviousField(parsed.previousField)
         if (parsed.s1Answers) setS1Answers(parsed.s1Answers)
         if (parsed.s1Dimensions) setS1Dimensions(parsed.s1Dimensions)
@@ -174,6 +176,7 @@ export function TwoStageAssessmentView({
         applicantName,
         situation,
         stream,
+        focusFaculty,
         previousField,
         priorProgramme,
         highestQualification,
@@ -201,7 +204,7 @@ export function TwoStageAssessmentView({
   useEffect(() => {
     saveState()
   }, [
-    pathway, applicantName, situation, stream, previousField, s1Index,
+    pathway, applicantName, situation, stream, focusFaculty, previousField, s1Index,
     s1Answers, s1Dimensions, s1Domains, candidateIds, pinnedDomainIds,
     s2Index, s2Answers, s2Items, finalDomains, completed, view
   ])
@@ -212,10 +215,11 @@ export function TwoStageAssessmentView({
     pathway,
     situation,
     stream,
+    focusFaculty,
     previousField,
     priorProgramme,
     highestQualification
-  }), [applicantName, pathway, situation, stream, previousField, priorProgramme, highestQualification])
+  }), [applicantName, pathway, situation, stream, focusFaculty, previousField, priorProgramme, highestQualification])
 
   // Reset / Clear Assessment
   const handleRestart = () => {
@@ -402,6 +406,7 @@ export function TwoStageAssessmentView({
           applicantName,
           situation,
           stream,
+        focusFaculty,
           previousField,
           s1Dimensions: s1Dimensions.scores,
           topDomains: finalized.slice(0, 10).map((d) => ({ id: d.id, name: d.name, score: d.finalScore })),
@@ -790,24 +795,24 @@ export function TwoStageAssessmentView({
             {/* Stream Exploration Track */}
             <div className="space-y-3 pt-1">
               <label className="text-xs font-extrabold uppercase tracking-wider text-[#7A7067] flex items-center justify-between">
-                <span>2. Exploration Focus & Academic Track</span>
-                <span className="text-[11px] font-semibold text-[#A36B40] lowercase">explore all or focus on a faculty</span>
+                <span>2. Exploration Focus</span>
+                <span className="text-[11px] font-semibold text-[#A36B40] lowercase">explore all or prioritize a faculty in stage 2</span>
               </label>
 
               <div className="flex items-center gap-2 flex-wrap">
-                {[
+                {([
                   { id: 'ALL', label: 'All Disciplines (Multi-Faculty Balanced)' },
                   { id: 'COM', label: 'Commerce & Management' },
                   { id: 'ARTS', label: 'Design, Media & Law' },
                   { id: 'PCB', label: 'Health & Life Sciences' },
                   { id: 'PCM', label: 'Technology & Engineering' },
-                ].map((s) => (
+                ] as const).map((s) => (
                   <button
                     key={s.id}
                     type="button"
-                    onClick={() => setStream(s.id)}
+                    onClick={() => setFocusFaculty(s.id)}
                     className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer border ${
-                      stream === s.id
+                      focusFaculty === s.id
                         ? 'bg-[#A36B40] text-white border-[#A36B40] shadow-sm'
                         : 'bg-[#FAF6F0]/80 text-[#7A7067] hover:text-[#2C2621] hover:bg-[#FAF6F0] border-[#DFD7CB]'
                     }`}
@@ -816,6 +821,11 @@ export function TwoStageAssessmentView({
                   </button>
                 ))}
               </div>
+              <p className="text-[11px] text-[#7A7067]">
+                {focusFaculty === 'ALL'
+                  ? 'Balanced across all 6 industry sectors based on your psychometric fit.'
+                  : 'Prioritizes your selected faculty in Stage 2 while keeping programme eligibility accurate to your academic background.'}
+              </p>
             </div>
 
             {/* Primary Action Hero Banner */}

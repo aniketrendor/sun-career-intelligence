@@ -18,6 +18,7 @@ export interface StudentContextProfile {
   pathway: 'UG' | 'PG'
   situation?: string
   stream?: string
+  focusFaculty?: string
   previousField?: string
   priorProgramme?: string
   highestQualification?: string
@@ -215,6 +216,27 @@ export function chooseCandidates(
   // Filter into eligible vs non-eligible domains based on the master Mermaid eligibility rules
   const eligible = profile ? ranked.filter((d) => isDomainEligible(d, profile)) : ranked
   const restricted = profile ? ranked.filter((d) => !isDomainEligible(d, profile)) : []
+
+  // 0. If the student selected a specific Exploration Focus faculty, prioritize up to 6 domains from its sector(s)
+  const focusSectorMap: Record<string, string[]> = {
+    COM: ['Business, Finance & Management'],
+    ARTS: ['Design, Media & Creative Industries', 'Law, Governance & Justice'],
+    PCB: ['Health, Life Science & Forensics'],
+    PCM: ['Engineering, Infrastructure & Mobility', 'Computing, AI, Data & Digital'],
+  }
+  const focusSectors = profile?.focusFaculty && profile.focusFaculty !== 'ALL'
+    ? focusSectorMap[profile.focusFaculty] || []
+    : []
+
+  if (focusSectors.length > 0) {
+    const focusedPool = ranked.filter((d) => focusSectors.includes(d.sector))
+    // Prefer eligible within focused sectors first, then any focused domain
+    const focusedEligible = focusedPool.filter((d) => !profile || isDomainEligible(d, profile))
+    for (const d of [...focusedEligible, ...focusedPool]) {
+      if (out.length >= 6) break
+      add(d)
+    }
+  }
 
   // 1. Pick top overall eligible domains up to 8
   for (const d of eligible) {
