@@ -1,11 +1,11 @@
 'use client'
 
-import { useActionState, useEffect, useState } from 'react'
+import { useActionState, useEffect } from 'react'
 import { useFormStatus } from 'react-dom'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { GraduationCap, Mail, Lock, User, Globe, Building2 } from 'lucide-react'
+import { GraduationCap, Mail, Lock, User, Globe } from 'lucide-react'
 import { signUpWithEmail, type AuthActionResult } from '@/lib/actions/auth.actions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -25,7 +25,6 @@ const initialState: AuthActionResult = { success: false }
 
 export default function SignUpPage() {
   const router = useRouter()
-  const [role, setRole] = useState<'STUDENT' | 'DEAN_HOD'>('STUDENT')
   const [state, formAction] = useActionState(signUpWithEmail, initialState)
 
   useEffect(() => {
@@ -56,58 +55,15 @@ export default function SignUpPage() {
 
         <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm">
           <CardHeader className="pb-2">
-            <h2 className="text-lg font-semibold text-center text-gray-800">I am registering as a</h2>
+            <h2 className="text-lg font-semibold text-center text-gray-800">Student Registration</h2>
+            <p className="text-xs text-center text-gray-500">
+              Mentor &amp; Admin accounts are provisioned by your institution —{' '}
+              <Link href="/login" className="text-blue-600 hover:underline font-medium">
+                Sign in here
+              </Link>
+            </p>
           </CardHeader>
           <CardContent className="space-y-5">
-            {/* Role Selection: Student, Mentor, Admin */}
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() => setRole('STUDENT')}
-                className={`p-3 rounded-xl border-2 text-left transition-all ${
-                  role === 'STUDENT'
-                    ? 'border-blue-600 bg-blue-50/70'
-                    : 'border-gray-200 hover:border-gray-300'
-                }`}
-              >
-                <User className={`w-4 h-4 mb-1 ${role === 'STUDENT' ? 'text-blue-600' : 'text-gray-400'}`} />
-                <div className="font-bold text-xs">Student</div>
-                <div className="text-[10px] text-gray-500 leading-tight">Career tests & PRN</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => setRole('COUNSELOR' as any)}
-                className={`p-3 rounded-xl border-2 text-left transition-all ${
-                  (role as any) === 'COUNSELOR'
-                    ? 'border-emerald-600 bg-emerald-50/70'
-                    : 'border-gray-200 hover:border-gray-300'
-                }`}
-              >
-                <User className={`w-4 h-4 mb-1 ${(role as any) === 'COUNSELOR' ? 'text-emerald-600' : 'text-gray-400'}`} />
-                <div className="font-bold text-xs">Mentor</div>
-                <div className="text-[10px] text-gray-500 leading-tight">Referrals & reports</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => setRole('DEAN_HOD')}
-                className={`p-3 rounded-xl border-2 text-left transition-all ${
-                  role === 'DEAN_HOD'
-                    ? 'border-purple-600 bg-purple-50/70'
-                    : 'border-gray-200 hover:border-gray-300'
-                }`}
-              >
-                <Building2 className={`w-4 h-4 mb-1 ${role === 'DEAN_HOD' ? 'text-purple-600' : 'text-gray-400'}`} />
-                <div className="font-bold text-xs">Admin</div>
-                <div className="text-[10px] text-gray-500 leading-tight">Assign & convert</div>
-              </button>
-            </div>
-
-            {role === 'DEAN_HOD' && (
-              <div className="text-xs bg-purple-50 border border-purple-200 rounded-lg p-3 text-purple-700">
-                <strong>Admin Access:</strong> Institutional administrative permissions will be configured upon account verification.
-              </div>
-            )}
-
             {/* Google */}
             <form action={async (_formData: FormData) => { const { signInWithGoogle } = await import('@/lib/actions/auth.actions'); await signInWithGoogle() }}>
               <Button type="submit" variant="outline" className="w-full gap-3 h-11">
@@ -126,25 +82,13 @@ export default function SignUpPage() {
             </div>
 
             <form action={formAction} className="space-y-4">
-              <input type="hidden" name="role" value={role} />
-
               <div className="space-y-2">
                 <Label htmlFor="full_name">Full Name</Label>
                 <div className="relative">
                   <User className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                  <Input id="full_name" name="full_name" placeholder="Dr. Priya Sharma" className="pl-10" required />
+                  <Input id="full_name" name="full_name" placeholder="Aarav Deshmukh" className="pl-10" required />
                 </div>
               </div>
-
-              {role === 'DEAN_HOD' && (
-                <div className="space-y-2">
-                  <Label htmlFor="designation">Designation</Label>
-                  <div className="relative">
-                    <Building2 className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                    <Input id="designation" name="designation" placeholder="Head of Department / Dean" className="pl-10" />
-                  </div>
-                </div>
-              )}
 
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
@@ -162,7 +106,7 @@ export default function SignUpPage() {
                 </div>
               </div>
 
-              <SubmitButton label={role === 'DEAN_HOD' ? 'Request Dean/HOD Access' : 'Create Student Account'} />
+              <SubmitButton label="Create Student Account" />
             </form>
 
             <p className="text-center text-sm text-gray-500">
