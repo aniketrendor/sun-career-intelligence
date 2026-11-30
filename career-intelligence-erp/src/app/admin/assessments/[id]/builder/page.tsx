@@ -346,7 +346,7 @@ export default function AssessmentBuilderPage() {
       )}
 
       {/* Top Builder Navigation Bar */}
-      <header className="border-b border-[#DFD7CB] bg-white sticky top-0 z-40 shadow-xs">
+      <header className="border-b border-[#DFD7CB] bg-white shadow-xs">
         <div className="max-w-[1700px] mx-auto px-4 sm:px-6 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Link href="/admin/assessments">
@@ -425,7 +425,7 @@ export default function AssessmentBuilderPage() {
       {mode === 'builder' && (
         <div className="max-w-[1700px] mx-auto px-4 sm:px-6 pt-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* PANE 1: Left Outline & Stage Selector (3 cols) */}
-          <Card className="lg:col-span-3 border-[#DFD7CB] bg-white rounded-3xl p-5 shadow-xs space-y-4 lg:sticky lg:top-20 max-h-[85vh] flex flex-col justify-between">
+          <Card className="lg:col-span-3 border-[#DFD7CB] bg-white rounded-3xl p-5 shadow-xs space-y-4 lg:sticky lg:top-4 max-h-[85vh] flex flex-col justify-between">
             <div className="space-y-3">
               {/* Stage Selector Tabs */}
               <div className="space-y-1.5">
@@ -967,7 +967,7 @@ export default function AssessmentBuilderPage() {
           </div>
 
           {/* PANE 3: Right Inspector & Psychometric Matrix (3 cols) */}
-          <div className="lg:col-span-3 space-y-4 lg:sticky lg:top-20">
+          <div className="lg:col-span-3 space-y-4 lg:sticky lg:top-4">
             {activeStage === 'stage1' ? (
               <Card className="p-6 border-[#DFD7CB] bg-white rounded-3xl shadow-xs space-y-4">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[#2C2621] flex items-center gap-1.5">
