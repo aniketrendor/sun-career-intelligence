@@ -205,6 +205,19 @@ export default function AssessmentBuilderPage() {
     setSelectedQIndex(newIdx)
   }
 
+  // Reorder Options in current Stage 1 question
+  const moveOption = (oidx: number, dir: -1 | 1) => {
+    const newIdx = oidx + dir
+    const opts = currentQ.options
+    if (newIdx < 0 || newIdx >= opts.length) return
+    if (opts[oidx]?.optOut || opts[newIdx]?.optOut) return
+    const copy = [...opts]
+    const temp = copy[oidx]
+    copy[oidx] = copy[newIdx]
+    copy[newIdx] = temp
+    updateCurrentQuestion({ options: copy })
+  }
+
   // Add Stage 1 Question
   const handleAddQuestion = () => {
     const newQ: Stage1Question = {
@@ -704,18 +717,38 @@ export default function AssessmentBuilderPage() {
                               Option {String.fromCharCode(65 + oidx)} {isOptOut && '· Opt-Out'}
                             </span>
                             {!isOptOut && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-6 px-1.5 text-xs text-red-600 hover:bg-red-50"
-                                onClick={() => {
-                                  updateCurrentQuestion({
-                                    options: currentQ.options.filter((_, idx) => idx !== oidx)
-                                  })
-                                }}
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </Button>
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  title="Move option up"
+                                  disabled={oidx === 0}
+                                  onClick={() => moveOption(oidx, -1)}
+                                  className="w-6 h-6 rounded-md border border-[#DFD7CB] bg-[#FAF6F0]/60 hover:bg-[#FAF6F0] text-[#7A7067] hover:text-[#2C2621] disabled:opacity-30 disabled:pointer-events-none text-xs font-bold flex items-center justify-center transition-colors"
+                                >
+                                  ↑
+                                </button>
+                                <button
+                                  type="button"
+                                  title="Move option down"
+                                  disabled={oidx === currentQ.options.length - 1 || !!currentQ.options[oidx + 1]?.optOut}
+                                  onClick={() => moveOption(oidx, 1)}
+                                  className="w-6 h-6 rounded-md border border-[#DFD7CB] bg-[#FAF6F0]/60 hover:bg-[#FAF6F0] text-[#7A7067] hover:text-[#2C2621] disabled:opacity-30 disabled:pointer-events-none text-xs font-bold flex items-center justify-center transition-colors"
+                                >
+                                  ↓
+                                </button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-6 px-1.5 text-xs text-red-600 hover:bg-red-50"
+                                  onClick={() => {
+                                    updateCurrentQuestion({
+                                      options: currentQ.options.filter((_, idx) => idx !== oidx)
+                                    })
+                                  }}
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </Button>
+                              </div>
                             )}
                           </div>
 

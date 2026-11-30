@@ -1334,19 +1334,53 @@ function AdminAssessmentsContent() {
                           Option {oidx + 1} ({opt.id}) {opt.optOut && '· Opt-out'}
                         </span>
                         {!opt.optOut && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-7 px-2 text-xs text-red-600 hover:bg-red-50"
-                            onClick={() => {
-                              setS1ActiveModal({
-                                ...s1ActiveModal,
-                                options: s1ActiveModal.options.filter((_, idx) => idx !== oidx)
-                              })
-                            }}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </Button>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              title="Move option up"
+                              disabled={oidx === 0}
+                              onClick={() => {
+                                const opts = [...s1ActiveModal.options]
+                                if (oidx <= 0 || opts[oidx - 1]?.optOut) return
+                                const temp = opts[oidx]
+                                opts[oidx] = opts[oidx - 1]
+                                opts[oidx - 1] = temp
+                                setS1ActiveModal({ ...s1ActiveModal, options: opts })
+                              }}
+                              className="w-6 h-6 rounded-md border border-[#DFD7CB] bg-white hover:bg-[#FAF6F0] text-[#7A7067] hover:text-[#2C2621] disabled:opacity-30 disabled:pointer-events-none text-xs font-bold flex items-center justify-center transition-colors"
+                            >
+                              ↑
+                            </button>
+                            <button
+                              type="button"
+                              title="Move option down"
+                              disabled={oidx === s1ActiveModal.options.length - 1 || !!s1ActiveModal.options[oidx + 1]?.optOut}
+                              onClick={() => {
+                                const opts = [...s1ActiveModal.options]
+                                if (oidx >= opts.length - 1 || opts[oidx + 1]?.optOut) return
+                                const temp = opts[oidx]
+                                opts[oidx] = opts[oidx + 1]
+                                opts[oidx + 1] = temp
+                                setS1ActiveModal({ ...s1ActiveModal, options: opts })
+                              }}
+                              className="w-6 h-6 rounded-md border border-[#DFD7CB] bg-white hover:bg-[#FAF6F0] text-[#7A7067] hover:text-[#2C2621] disabled:opacity-30 disabled:pointer-events-none text-xs font-bold flex items-center justify-center transition-colors"
+                            >
+                              ↓
+                            </button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 px-2 text-xs text-red-600 hover:bg-red-50"
+                              onClick={() => {
+                                setS1ActiveModal({
+                                  ...s1ActiveModal,
+                                  options: s1ActiveModal.options.filter((_, idx) => idx !== oidx)
+                                })
+                              }}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </Button>
+                          </div>
                         )}
                       </div>
 
