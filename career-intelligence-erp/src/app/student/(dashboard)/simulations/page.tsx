@@ -34,9 +34,6 @@ export default async function CareerSimulationsPage() {
     <div className="space-y-8 max-w-7xl mx-auto">
       {/* Header */}
       <div>
-        <Badge className="bg-amber-50 text-amber-700 border-amber-200 mb-2 gap-1">
-          <Sparkles className="w-3.5 h-3.5" /> Situational Judgment
-        </Badge>
         <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Career Simulations & Scenarios</h1>
         <p className="text-sm text-slate-500 mt-1">
           Experience real-world workplace dilemmas and test your problem-solving, stakeholder communication, and decision-making skills.

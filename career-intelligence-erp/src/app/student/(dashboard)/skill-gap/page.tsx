@@ -100,9 +100,6 @@ export default async function SkillGapPage({
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <Badge className="bg-purple-50 text-purple-700 border-purple-200 mb-2 gap-1">
-            <Target className="w-3.5 h-3.5" /> Skill Gap Matrix
-          </Badge>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Competency & Skill Gap Analysis</h1>
           <p className="text-sm text-slate-500 mt-1">
             Compare your current skill competencies against target industry roles and pinpoint development priorities.

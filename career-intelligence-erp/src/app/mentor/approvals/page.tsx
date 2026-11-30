@@ -42,9 +42,6 @@ export default async function CounselorApprovalsPage() {
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
       <div>
-        <Badge className="bg-amber-50 text-amber-800 border-amber-200 mb-2 gap-1">
-          <ClipboardList className="w-3.5 h-3.5" /> Access Control
-        </Badge>
         <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Pending Dean & HOD Approvals</h1>
         <p className="text-sm text-slate-500 mt-1">
           Review institutional leadership registration requests and authorize dashboard permissions.

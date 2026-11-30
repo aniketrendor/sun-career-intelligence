@@ -34,9 +34,6 @@ export default async function MentorProgramsPage() {
       {/* Header Banner */}
       <div className="bg-white border border-[#DFD7CB] rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
         <div className="max-w-2xl space-y-1.5">
-          <Badge className="bg-[#FAF6F0] text-[#A36B40] border-[#DFD7CB] gap-1.5 font-bold text-xs px-3 py-1">
-            <Building2 className="w-3.5 h-3.5" /> University Academic Registry
-          </Badge>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#2C2621] tracking-tight">
             Program Directory & Approved Syllabi
           </h1>

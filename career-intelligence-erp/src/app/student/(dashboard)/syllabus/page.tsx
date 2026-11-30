@@ -64,9 +64,6 @@ function SyllabusContent() {
       {/* Header Banner */}
       <div className="rounded-3xl p-8 sm:p-10 text-white bg-gradient-to-br from-[#2C2621] via-[#352D26] to-[#453A31] border border-[#2C2621] shadow-sm relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="max-w-2xl space-y-2">
-          <span className="text-[11px] font-extrabold tracking-widest text-[#E6AF2E] uppercase flex items-center gap-1.5">
-            <BookOpen className="w-3.5 h-3.5" /> Sandip University Academic Curricula
-          </span>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#FAF6F0]">
             Official Program Syllabus Directory
           </h1>

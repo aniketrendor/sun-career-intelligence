@@ -75,9 +75,6 @@ export function StudentDomainSuggestionsView({
       {/* Header Banner */}
       <div className="bg-white border border-[#DFD7CB] rounded-3xl p-6 sm:p-9 shadow-sm relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="space-y-1 max-w-3xl">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#FAF6F0] text-[#A36B40] border border-[#DFD7CB] mb-2">
-            <Compass className="w-3.5 h-3.5 text-[#A36B40]" /> Sandip University Course Catalog & Alignment
-          </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#2C2621] tracking-tight">
             Domain & Program Suggestions
           </h1>

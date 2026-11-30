@@ -68,9 +68,6 @@ export default async function StudentRoadmapPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <Badge className="bg-blue-50 text-blue-700 border-blue-200 mb-2 gap-1">
-            <Map className="w-3.5 h-3.5" /> Career Trajectory
-          </Badge>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Personalized Learning Roadmap</h1>
           <p className="text-sm text-slate-500 mt-1">
             Structured competency milestones, projects, and certifications tailored to your target career role.
