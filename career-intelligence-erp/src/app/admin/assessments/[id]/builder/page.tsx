@@ -336,7 +336,7 @@ export default function AssessmentBuilderPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF6F0] font-sans pb-16">
+    <div className="space-y-5 font-sans pb-12">
       {/* Toast Alert */}
       {toastMessage && (
         <div className="fixed bottom-6 right-6 z-50 bg-[#2C2621] text-white px-5 py-3 rounded-2xl shadow-xl text-xs font-semibold flex items-center gap-2 border border-[#DFD7CB]/30 animate-in fade-in slide-in-from-bottom-3">
@@ -346,8 +346,8 @@ export default function AssessmentBuilderPage() {
       )}
 
       {/* Top Builder Navigation Bar */}
-      <header className="border-b border-[#DFD7CB] bg-white shadow-xs">
-        <div className="max-w-[1700px] mx-auto px-4 sm:px-6 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <header className="border border-[#DFD7CB] bg-white rounded-3xl shadow-xs">
+        <div className="px-4 sm:px-6 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Link href="/admin/assessments">
               <Button variant="ghost" size="sm" className="h-9 px-2 text-[#2C2621] hover:bg-[#FAF6F0] rounded-xl">
@@ -423,10 +423,10 @@ export default function AssessmentBuilderPage() {
       {/* MODE 1: 3-PANE ASSESSMENT BUILDER                                         */}
       {/* ========================================================================= */}
       {mode === 'builder' && (
-        <div className="max-w-[1700px] mx-auto px-4 sm:px-6 pt-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* PANE 1: Left Outline & Stage Selector (3 cols) */}
-          <Card className="lg:col-span-3 border-[#DFD7CB] bg-white rounded-3xl p-5 shadow-xs space-y-4 lg:sticky lg:top-4 max-h-[85vh] flex flex-col justify-between">
-            <div className="space-y-3">
+          <Card className="lg:col-span-3 border-[#DFD7CB] bg-white rounded-3xl p-5 shadow-xs space-y-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-8rem)] flex flex-col justify-between overflow-hidden">
+            <div className="space-y-3 flex-1 flex flex-col min-h-0">
               {/* Stage Selector Tabs */}
               <div className="space-y-1.5">
                 <span className="text-[10px] font-black uppercase tracking-wider text-[#7A7067]">
@@ -481,7 +481,7 @@ export default function AssessmentBuilderPage() {
               </div>
 
               {/* Scrollable Cases List */}
-              <div className="space-y-1.5 max-h-[55vh] overflow-y-auto pr-1">
+              <div className="space-y-1.5 flex-1 overflow-y-auto pr-1 min-h-0">
                 {activeStage === 'stage1' ? (
                   questions.map((q, qidx) => {
                     const isSelected = qidx === selectedQIndex
@@ -719,14 +719,15 @@ export default function AssessmentBuilderPage() {
                             )}
                           </div>
 
-                          <Input
+                          <textarea
                             value={opt.text}
                             onChange={(e) => {
                               const opts = [...currentQ.options]
                               opts[oidx].text = e.target.value
                               updateCurrentQuestion({ options: opts })
                             }}
-                            className="h-10 text-xs rounded-xl bg-white border-[#DFD7CB]"
+                            rows={2}
+                            className="w-full p-2.5 text-xs rounded-xl bg-white border border-[#DFD7CB] leading-relaxed focus:outline-none focus:border-[#A36B40] resize-none"
                             placeholder="Option description..."
                           />
 
