@@ -29,8 +29,8 @@ export async function approveDeanHod(
     .eq('auth_user_id', user.id)
     .single()
 
-  if (!counselor || counselor.role !== 'COUNSELOR') {
-    return { success: false, error: 'Only counselors can approve accounts.' }
+  if (!counselor || !['COUNSELOR', 'MENTOR', 'ADMIN', 'DEAN_HOD'].includes(counselor.role)) {
+    return { success: false, error: 'Unauthorized to approve accounts.' }
   }
 
   // Activate the user
@@ -68,6 +68,7 @@ export async function approveDeanHod(
   })
 
   revalidatePath('/counselor')
+  revalidatePath('/mentor/approvals')
   return { success: true }
 }
 
@@ -87,8 +88,8 @@ export async function rejectDeanHod(
     .eq('auth_user_id', user.id)
     .single()
 
-  if (!counselor || counselor.role !== 'COUNSELOR') {
-    return { success: false, error: 'Only counselors can reject accounts.' }
+  if (!counselor || !['COUNSELOR', 'MENTOR', 'ADMIN', 'DEAN_HOD'].includes(counselor.role)) {
+    return { success: false, error: 'Unauthorized to reject accounts.' }
   }
 
   await adminClient.from('users').update({ status: 'INACTIVE' }).eq('id', deanHodUserId)
@@ -110,6 +111,7 @@ export async function rejectDeanHod(
   })
 
   revalidatePath('/counselor')
+  revalidatePath('/mentor/approvals')
   return { success: true }
 }
 

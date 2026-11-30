@@ -35,11 +35,10 @@ export default async function StudentRoadmapPage() {
         id,
         title,
         description,
-        item_type,
         resource_url,
-        estimated_hours,
-        order_index,
-        is_completed,
+        estimated_days,
+        priority,
+        status,
         completed_at,
         phase,
         skill:skills(name)
@@ -49,14 +48,23 @@ export default async function StudentRoadmapPage() {
     .eq('is_active', true)
     .maybeSingle()
 
-  // Default sample roadmap items if database generated roadmap items are empty
-  const rawItems = roadmap?.items || []
-  const sortedItems = [...rawItems].sort((a: any, b: any) => (a.order_index || 0) - (b.order_index || 0))
+  const rawItems = (roadmap?.items || []).map((i: any) => ({
+    ...i,
+    is_completed: i.status === 'COMPLETED',
+    item_type: i.skill?.name ? 'SKILL' : 'MILESTONE',
+    estimated_hours: i.estimated_days ? i.estimated_days * 2 : null,
+  }))
+  const sortedItems = [...rawItems].sort((a: any, b: any) => (a.priority || 0) - (b.priority || 0))
 
-  const phases = ['FOUNDATION', 'INTERMEDIATE', 'ADVANCED', 'CAPSTONE']
-  const itemsByPhase = phases.map(phase => ({
-    phase,
-    items: sortedItems.filter(i => (i.phase || 'FOUNDATION') === phase),
+  const phaseDefs = [
+    { num: 1, label: 'FOUNDATION' },
+    { num: 2, label: 'INTERMEDIATE' },
+    { num: 3, label: 'ADVANCED' },
+    { num: 4, label: 'CAPSTONE' },
+  ]
+  const itemsByPhase = phaseDefs.map(p => ({
+    phase: p.label,
+    items: sortedItems.filter(i => (Number(i.phase) || 1) === p.num),
   })).filter(p => p.items.length > 0)
 
   const totalItems = sortedItems.length
@@ -97,10 +105,10 @@ export default async function StudentRoadmapPage() {
                 Target Role Pathway
               </span>
               <h2 className="text-2xl font-bold text-white">
-                {(roadmap as any)?.role?.name || 'Data Analytics & Business Intelligence Specialist'}
+                {(roadmap as any)?.role?.name || 'Your Personalized Career Roadmap'}
               </h2>
               <p className="text-sm text-slate-300 leading-relaxed">
-                {(roadmap as any)?.role?.description || 'Curated roadmap addressing critical skill gaps and practical project portfolio deliverables.'}
+                {(roadmap as any)?.role?.description || 'Complete your Two-Stage Career Assessment to generate tailored milestones and skill-building deliverables.'}
               </p>
             </div>
 
@@ -111,7 +119,7 @@ export default async function StudentRoadmapPage() {
               </div>
               <Progress value={progressPercent} className="h-2.5 bg-white/20" />
               <p className="text-[11px] text-slate-300 mt-2 text-right">
-                {completedCount} of {totalItems || 8} Milestones Completed
+                {completedCount} of {totalItems} Milestones Completed
               </p>
             </div>
           </div>

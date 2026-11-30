@@ -38,7 +38,7 @@ export default async function MentorProgramsPage() {
             Program Directory & Approved Syllabi
           </h1>
           <p className="text-xs sm:text-sm text-[#7A7067] leading-relaxed">
-            Access official university approved semester-wise and full curriculum PDFs across all {programs?.length || 114} degree programmes to advise students on course selection, credits, and prerequisites.
+            Access official university approved semester-wise and full curriculum PDFs across all {programs?.length ?? 0} degree programmes to advise students on course selection, credits, and prerequisites.
           </p>
         </div>
 

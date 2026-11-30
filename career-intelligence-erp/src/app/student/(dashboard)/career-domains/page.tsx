@@ -46,7 +46,7 @@ export default async function CareerDomainsPage() {
     .eq('status', 'COMPLETED')
     .order('completed_at', { ascending: false })
     .limit(1)
-    .single()
+    .maybeSingle()
 
   const studentScoresMap: Record<string, { score: number; rank: number }> = {}
   if (latestAttempt) {

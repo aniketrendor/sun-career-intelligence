@@ -39,7 +39,7 @@ export default async function StudentCareerProfilePage() {
   ] = await Promise.all([
     adminClient
       .from('student_profiles')
-      .select('prn, current_program, academic_year, school, institution, stream_department')
+      .select('prn, current_program, academic_year, school, institution, current_semester')
       .eq('user_id', profile.id)
       .maybeSingle(),
     adminClient

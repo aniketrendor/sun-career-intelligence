@@ -16,18 +16,18 @@ export default async function CareerSimulationsPage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  // Fetch career simulations
+  // Fetch career simulations (schema-valid columns)
   const { data: simulations } = await supabase
     .from('career_simulations')
     .select(`
       id,
       title,
       description,
-      scenario_text,
-      estimated_minutes,
-      domain:career_domains(name),
-      role:career_roles(name)
+      scenario,
+      difficulty,
+      domain:career_domains(name)
     `)
+    .eq('is_active', true)
     .limit(10)
 
   return (
@@ -90,11 +90,13 @@ export default async function CareerSimulationsPage() {
 
             <div className="p-4 border-t border-[#DFD7CB] bg-[#FAF6F0]/50 rounded-b-2xl flex items-center justify-between">
               <span className="text-xs font-bold text-[#7A7067]">
-                {sim.role?.name || 'Target Role'}
+                {sim.role?.name || sim.difficulty || 'Target Role'}
               </span>
-              <Button size="sm" className="h-8 px-3 bg-[#A36B40] hover:bg-[#8E5B33] text-white font-semibold text-xs rounded-xl shadow-xs shadow-[#A36B40]/20 transition-all flex items-center gap-1.5 cursor-pointer">
-                <Play className="w-3.5 h-3.5" /> Start Simulation
-              </Button>
+              <Link href="/student/assessment">
+                <Button size="sm" className="h-8 px-3 bg-[#A36B40] hover:bg-[#8E5B33] text-white font-semibold text-xs rounded-xl shadow-xs shadow-[#A36B40]/20 transition-all flex items-center gap-1.5 cursor-pointer">
+                  <Play className="w-3.5 h-3.5" /> Start Simulation
+                </Button>
+              </Link>
             </div>
           </Card>
         ))}

@@ -369,7 +369,11 @@ export function TwoStageAssessmentView({
       return
     }
 
-    const items = buildStage2Items(candidateIds, s1Domains)
+    const items = buildStage2Items(candidateIds, s1Domains, {
+      sectorContexts: publishedSnapshot?.sectorContexts,
+      discoveryCases: publishedSnapshot?.discoveryCases,
+      stage2Activities: publishedSnapshot?.stage2Activities,
+    })
     setS2Items(items)
     setS2Index(0)
     setS2Answers({})

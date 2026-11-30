@@ -86,8 +86,8 @@ export default async function CounselorDashboardPage() {
     })
   }
 
-  // Mentor's logged sessions
-  const { data: mySessions } = await supabase
+  // Mentor's logged sessions (count + latest 6)
+  const { data: mySessions, count: totalSessionsCount } = await supabase
     .from('counseling_sessions')
     .select(`
       id,
@@ -95,7 +95,7 @@ export default async function CounselorDashboardPage() {
       status,
       discussion_summary,
       student:users!student_id(full_name)
-    `)
+    `, { count: 'exact' })
     .eq('counselor_id', profile.id)
     .order('session_date', { ascending: false })
     .limit(6)
@@ -124,7 +124,7 @@ export default async function CounselorDashboardPage() {
     },
     {
       label: 'Mentorship Sessions',
-      value: mySessions?.length || 0,
+      value: totalSessionsCount || 0,
       subtext: '1-on-1 guidance notes logged',
       icon: Calendar,
       iconBg: 'bg-[#FAF6F0] text-[#C6A18D] border-[#C6A18D]/40',

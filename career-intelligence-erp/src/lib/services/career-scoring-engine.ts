@@ -262,8 +262,12 @@ export function chooseCandidates(
 /**
  * Retrieves the specific task text for a domain in a given variant index (0, 1, 2)
  */
-export function stage2TaskText(domainId: string, variant: number): string {
-  const list = STAGE2_ACTIVITIES[domainId] || []
+export function stage2TaskText(
+  domainId: string,
+  variant: number,
+  activitiesMap: Record<string, string[]> = STAGE2_ACTIVITIES
+): string {
+  const list = activitiesMap[domainId] || STAGE2_ACTIVITIES[domainId] || []
   return list[variant] || list[0] || 'Try a short project related to this field.'
 }
 
@@ -272,8 +276,22 @@ export function stage2TaskText(domainId: string, variant: number): string {
  */
 export function buildStage2Items(
   candidateIds: string[],
-  s1Domains: ScoredDomain[]
+  s1Domains: ScoredDomain[],
+  overrides?: {
+    sectorContexts?: Record<string, typeof SECTOR_CONTEXTS[string]>
+    discoveryCases?: typeof DISCOVERY_CASES
+    stage2Activities?: Record<string, string[]>
+  }
 ): Stage2Question[] {
+  const activeSectorContexts = overrides?.sectorContexts && Object.keys(overrides.sectorContexts).length > 0
+    ? overrides.sectorContexts
+    : SECTOR_CONTEXTS
+  const activeDiscoveryCases = overrides?.discoveryCases && overrides.discoveryCases.length > 0
+    ? overrides.discoveryCases
+    : DISCOVERY_CASES
+  const activeStage2Activities = overrides?.stage2Activities && Object.keys(overrides.stage2Activities).length > 0
+    ? overrides.stage2Activities
+    : STAGE2_ACTIVITIES
   const stage1Map = Object.fromEntries(s1Domains.map((d) => [d.id, d]))
   const selected = candidateIds.map((id) => DOMAINS.find((d) => d.id === id)).filter(Boolean) as CareerDomain[]
   const bySector: Record<string, CareerDomain[]> = Object.fromEntries(
@@ -310,7 +328,7 @@ export function buildStage2Items(
         opts.push(d)
       }
 
-      const ctx = (SECTOR_CONTEXTS[sector] || [])[variant] || {
+      const ctx = (activeSectorContexts[sector] || SECTOR_CONTEXTS[sector] || [])[variant] || {
         ug: 'A team is comparing several project tasks across this field.',
         pg: 'A team is comparing specialist work packages across this field.',
         prompt: 'Which tasks would you choose to explore?',
@@ -320,7 +338,7 @@ export function buildStage2Items(
       const options: Stage2Option[] = opts.map((d) => ({
         id: d.id,
         domainId: d.id,
-        text: stage2TaskText(d.id, variant),
+        text: stage2TaskText(d.id, variant, activeStage2Activities),
         source: candidateIds.includes(d.id) ? 'shortlist' : 'alternative',
         profile: d.profile
       }))
@@ -376,13 +394,13 @@ export function buildStage2Items(
     }
 
     pool.forEach((d) => seenDiscovery.add(d.id))
-    const ctx = DISCOVERY_CASES[k]
+    const ctx = activeDiscoveryCases[k] || DISCOVERY_CASES[k]
     const actVariant = k + 1
 
     const options: Stage2Option[] = pool.map((d) => ({
       id: d.id,
       domainId: d.id,
-      text: stage2TaskText(d.id, actVariant),
+      text: stage2TaskText(d.id, actVariant, activeStage2Activities),
       source: 'discovery',
       profile: d.profile
     }))

@@ -474,19 +474,25 @@ export function SessionsClient({ advisees, sessions }: SessionsClientProps) {
             <form onSubmit={handleSaveSession} className="space-y-4 pt-2">
               <div className="space-y-1.5">
                 <Label className="text-xs font-semibold text-[#2C2621]">Select Advisee *</Label>
-                <select
-                  value={studentId}
-                  onChange={e => setStudentId(e.target.value)}
-                  className="w-full border border-[#DFD7CB] rounded-xl text-xs bg-white h-10 px-3 text-[#2C2621] focus:outline-hidden focus:border-[#A36B40]"
-                  required
-                >
-                  <option value="" disabled>Select an advisee...</option>
-                  {advisees.map(std => (
-                    <option key={std.id} value={std.id}>
-                      {std.full_name} {std.student_profile?.prn ? `(${std.student_profile.prn})` : ''} - {std.email}
-                    </option>
-                  ))}
-                </select>
+                {advisees.length === 0 ? (
+                  <p className="text-xs text-[#7A7067] bg-[#FAF6F0] border border-[#DFD7CB] rounded-xl p-3">
+                    No active advisees are assigned to your mentorship cohort yet.
+                  </p>
+                ) : (
+                  <select
+                    value={studentId}
+                    onChange={e => setStudentId(e.target.value)}
+                    className="w-full border border-[#DFD7CB] rounded-xl text-xs bg-white h-10 px-3 text-[#2C2621] focus:outline-hidden focus:border-[#A36B40]"
+                    required
+                  >
+                    <option value="" disabled>Select an advisee...</option>
+                    {advisees.map(std => (
+                      <option key={std.id} value={std.id}>
+                        {std.full_name} {std.student_profile?.prn ? `(${std.student_profile.prn})` : ''} - {std.email}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

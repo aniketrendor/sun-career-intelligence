@@ -297,19 +297,15 @@ export async function updateStudentProfile(
     return { success: false, error: userError.message || 'Failed to update user record.' }
   }
 
-  // 2. Upsert student_profiles table
+  // 2. Upsert student_profiles table (strictly schema-valid columns)
   const profilePayload: Record<string, any> = {
     user_id: profile.id,
     prn: prn || null,
     school: stream_department || school || null,
-    stream_department: stream_department || school || null,
     institution: institution || school || null,
-    education_level: education_level || 'Undergraduate (UG)',
     current_program: current_program || null,
     current_semester: current_semester || 1,
-    current_class_semester: current_class_semester || null,
     academic_year: academic_year || null,
-    student_status: student_status || 'Currently studying',
     ...(gender ? { gender } : {}),
     ...(date_of_birth ? { date_of_birth } : {}),
   }

@@ -80,7 +80,9 @@ export function EvaluationsClient({ evaluations }: EvaluationsClientProps) {
   const totalAdvisees = evaluations.length
   const completedDiagnostics = evaluations.filter(e => e.attempt?.status === 'COMPLETED').length
   const endorsedAdvisees = evaluations.filter(e => e.assignment.notes?.startsWith('[ENDORSED:')).length
-  const pendingEndorsements = completedDiagnostics - endorsedAdvisees
+  const pendingEndorsements = evaluations.filter(
+    e => e.attempt?.status === 'COMPLETED' && !e.assignment.notes?.startsWith('[ENDORSED:')
+  ).length
 
   // Parsing helper for existing endorsement note
   function parseEndorsement(notes: string | null) {
@@ -457,7 +459,9 @@ export function EvaluationsClient({ evaluations }: EvaluationsClientProps) {
                     ))
                   ) : (
                     <div className="text-xs text-[#7A7067] italic p-2">
-                      Top algorithmic domain: {selectedAdvisee.careerProfile?.primary_domain?.name || 'Computer Science & Software Systems'}
+                      {selectedAdvisee.careerProfile?.primary_domain?.name
+                        ? `Top algorithmic domain: ${selectedAdvisee.careerProfile.primary_domain.name}`
+                        : 'No algorithmic domain match recorded yet.'}
                     </div>
                   )}
                 </div>

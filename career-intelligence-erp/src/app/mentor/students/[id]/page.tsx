@@ -48,26 +48,33 @@ export default async function Student360Page({
       )
     `)
     .eq('id', studentId)
+    .eq('role', 'STUDENT')
     .single()
 
   if (!student) notFound()
 
-  // Concurrently fetch assignment notes, assessment attempts, scores, and counseling sessions
+  // Enforce mentor cohort assignment before exposing student PII/scores
+  const isAdminCaller = ['ADMIN', 'DEAN_HOD'].includes(profile.role)
+  const { data: assignment } = await supabase
+    .from('student_counselor_assignments')
+    .select('notes, assigned_at')
+    .eq('student_id', studentId)
+    .eq('counselor_id', profile.id)
+    .eq('status', 'ACTIVE')
+    .maybeSingle()
+
+  if (!isAdminCaller && !assignment) {
+    redirect('/mentor/students')
+  }
+
+  // Concurrently fetch assessment attempts, scores, and counseling sessions
   const [
-    { data: assignment },
     { data: attempts },
     { data: traitScores },
     { data: domainScores },
     { data: careerProfile },
     { data: sessions },
   ] = await Promise.all([
-    supabase
-      .from('student_counselor_assignments')
-      .select('notes, assigned_at')
-      .eq('student_id', studentId)
-      .eq('counselor_id', profile.id)
-      .eq('status', 'ACTIVE')
-      .maybeSingle(),
     supabase
       .from('assessment_attempts')
       .select('id, status, completed_at')

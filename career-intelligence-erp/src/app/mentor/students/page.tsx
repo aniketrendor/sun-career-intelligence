@@ -151,7 +151,9 @@ export default async function CounselorStudentsPage({
               {students.map((student: any) => {
                 const enrollment = student.enrollments?.[0]
                 const completedAttempt = student.assessment_attempts?.find((a: any) => a.status === 'COMPLETED')
-                const careerProfile = student.career_profile?.[0]
+                const careerProfile = Array.isArray(student.career_profile)
+                  ? student.career_profile[0]
+                  : student.career_profile
 
                 return (
                   <div

@@ -72,7 +72,7 @@ interface Student360ClientProps {
     identified_concerns: string | null
     recommended_actions: string | null
     follow_up_date: string | null
-    status: 'OPEN' | 'IN_PROGRESS' | 'CLOSED' | 'CANCELLED'
+    status: 'OPEN' | 'FOLLOW_UP' | 'RESOLVED' | 'IN_PROGRESS' | 'CLOSED' | 'CANCELLED'
     counselor?: { full_name: string }
   }>
 }
@@ -277,7 +277,7 @@ export function Student360Client({
               </h3>
               <div className="pt-2 text-xs text-[#7A7067] space-y-1">
                 <p>Semester: <span className="font-bold text-[#2C2621]">Semester {semesterNumber}</span></p>
-                <p>Academic Year: <span className="font-bold text-[#2C2621]">{enrollment?.academic_year || '2026-27'}</span></p>
+                <p>Academic Year: <span className="font-bold text-[#2C2621]">{enrollment?.academic_year || student.student_profile?.academic_year || '2026-27'}</span></p>
               </div>
             </div>
             <div className="w-12 h-12 rounded-2xl bg-[#FAF6F0] border border-[#DFD7CB] text-[#A36B40] flex items-center justify-center shrink-0">
@@ -508,8 +508,8 @@ export function Student360Client({
           ) : (
             <div className="space-y-4">
               {sessions.map((s) => {
-                const isClosed = s.status === 'CLOSED'
-                const isInProgress = s.status === 'IN_PROGRESS'
+                const isResolved = s.status === 'RESOLVED' || s.status === 'CLOSED'
+                const isFollowUp = s.status === 'FOLLOW_UP' || s.status === 'IN_PROGRESS'
 
                 return (
                   <div
@@ -523,9 +523,9 @@ export function Student360Client({
                         </span>
                         <Badge
                           className={`text-xs px-2.5 py-0.5 rounded-full font-bold border-0 ${
-                            isClosed
+                            isResolved
                               ? 'bg-[#77734B]/15 text-[#77734B]'
-                              : isInProgress
+                              : isFollowUp
                               ? 'bg-amber-100 text-amber-800'
                               : 'bg-[#A36B40]/15 text-[#A36B40]'
                           }`}

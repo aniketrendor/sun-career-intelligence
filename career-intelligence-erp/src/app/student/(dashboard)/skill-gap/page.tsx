@@ -38,7 +38,7 @@ export default async function SkillGapPage({
     .eq('status', 'COMPLETED')
     .order('completed_at', { ascending: false })
     .limit(1)
-    .single()
+    .maybeSingle()
 
   // Fetch all career roles for selection
   const { data: allRoles } = await supabase
@@ -50,38 +50,38 @@ export default async function SkillGapPage({
   const selectedRoleId = params.role || allRoles?.[0]?.id
   const activeRole = allRoles?.find(r => r.id === selectedRoleId) || allRoles?.[0]
 
-  // Fetch role skills for active role
+  // Fetch role skills for active role (schema-valid columns)
   const { data: roleSkills } = await supabase
     .from('role_skills')
     .select(`
-      required_proficiency,
-      importance,
+      required_level,
+      is_mandatory,
       skill:skills(id, name, category, description)
     `)
     .eq('role_id', activeRole?.id || '')
-    .order('importance', { ascending: false })
+    .order('is_mandatory', { ascending: false })
 
-  // Fetch student's documented skills
+  // Fetch student's documented skills (schema-valid columns)
   const { data: studentSkills } = await supabase
     .from('student_skills')
-    .select('skill_id, proficiency_level, verified')
+    .select('skill_id, current_level')
     .eq('student_id', profile.id)
 
   const studentSkillMap = new Map<string, number>()
-  studentSkills?.forEach(s => {
-    studentSkillMap.set(s.skill_id, s.proficiency_level)
+  studentSkills?.forEach((s: any) => {
+    studentSkillMap.set(s.skill_id, s.current_level)
   })
 
   // Calculate gaps
   const skillAnalysis = (roleSkills || []).map((rs: any) => {
     const current = studentSkillMap.get(rs.skill?.id) || 1 // default baseline 1
-    const required = rs.required_proficiency || 3
+    const required = rs.required_level || 3
     const gap = Math.max(0, required - current)
     const matchPercentage = Math.min(100, Math.round((current / required) * 100))
 
     return {
       skill: rs.skill,
-      importance: rs.importance || 'MEDIUM',
+      importance: rs.is_mandatory ? 'HIGH' : 'MEDIUM',
       required,
       current,
       gap,

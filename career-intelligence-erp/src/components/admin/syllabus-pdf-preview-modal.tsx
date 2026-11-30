@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import {
   FileText, Download, ExternalLink, X,
   Maximize2, Minimize2, Eye, Printer, Sparkles, AlertCircle, Layers
@@ -31,6 +31,10 @@ export function SyllabusPdfPreviewModal({
 }: SyllabusPdfPreviewModalProps) {
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [activeSem, setActiveSem] = useState<string>('full')
+
+  useEffect(() => {
+    setActiveSem('full')
+  }, [program?.code, program?.id, isOpen])
 
   if (!isOpen || !program) return null
 

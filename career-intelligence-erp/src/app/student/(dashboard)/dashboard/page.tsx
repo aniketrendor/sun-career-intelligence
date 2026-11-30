@@ -97,7 +97,7 @@ export default async function StudentDashboardPage() {
     supabase
       .from('fresher_leads')
       .select('*')
-      .ilike('candidate_email', profile.email)
+      .ilike('email', profile.email)
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle(),
@@ -113,16 +113,16 @@ export default async function StudentDashboardPage() {
   }
 
   const latestFresherLead = fresherLead
-  const hasCompletedAssessment = attempt?.status === 'COMPLETED' || !!careerProfile || !!latestFresherLead
+  const hasCompletedAssessment = attempt?.status === 'COMPLETED' || !!careerProfile
   const hasStartedAssessment = !!attempt && attempt.status !== 'COMPLETED'
-  const topScore = domainScores[0]?.score || (latestFresherLead ? Math.round(Number(latestFresherLead.fit_score || latestFresherLead.test_score || 0)) : 75)
+  const topScore = domainScores[0]?.score ?? null
 
   // Real academic profile fields
   const displayPrn = studentProfile?.prn || null
-  const displayBatch = studentProfile?.academic_year || studentProfile?.batch || enrollment?.academic_year || null
+  const displayBatch = studentProfile?.academic_year || enrollment?.academic_year || null
   const displayCourse = studentProfile?.current_program || enrollment?.program?.name || null
   const displayCourseCode = enrollment?.program?.code || null
-  const displaySpec = studentProfile?.school || studentProfile?.institution || studentProfile?.current_specialization || careerProfile?.primary_domain?.name || null
+  const displaySpec = studentProfile?.school || studentProfile?.institution || careerProfile?.primary_domain?.name || null
   const displaySemester = studentProfile?.current_semester 
     ? `Semester ${studentProfile.current_semester}` 
     : (enrollment?.class?.semester ? `Semester ${enrollment.class.semester}` : null)
@@ -279,12 +279,14 @@ export default async function StudentDashboardPage() {
               <div className="p-4 sm:p-5 rounded-2xl bg-[#FAF6F0] border border-[#DFD7CB] space-y-2">
                 <div className="flex items-center justify-between">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-[#A36B40]">Primary Recommended Track</p>
-                  <span className="text-xs font-bold text-[#77734B] bg-[#F1F1EB] px-2.5 py-0.5 rounded-full border border-[#77734B]/30">
-                    Score: {topScore}%
-                  </span>
+                  {topScore !== null && (
+                    <span className="text-xs font-bold text-[#77734B] bg-[#F1F1EB] px-2.5 py-0.5 rounded-full border border-[#77734B]/30">
+                      Score: {topScore}%
+                    </span>
+                  )}
                 </div>
                 <p className="text-lg font-bold text-[#2C2621]">
-                  {careerProfile?.primary_domain?.name || domainScores[0]?.domain?.name || latestFresherLead?.top_domain || 'Evaluation Complete'}
+                  {careerProfile?.primary_domain?.name || domainScores[0]?.domain?.name || 'Evaluation Complete'}
                 </p>
                 {(attempt?.completed_at || latestFresherLead?.created_at) && (
                   <p className="text-xs text-[#7A7067]">
@@ -571,10 +573,10 @@ export default async function StudentDashboardPage() {
             <p className="text-[10px] text-[#7A7067]">Explore career domains & curriculum tracks</p>
           </Link>
 
-          <Link href="/student/test-history" className="p-3.5 rounded-2xl bg-[#FAF6F0] border border-[#DFD7CB] hover:border-[#77734B] hover:bg-[#F1F1EB]/60 transition-all group cursor-pointer">
+          <Link href="/student/career-profile" className="p-3.5 rounded-2xl bg-[#FAF6F0] border border-[#DFD7CB] hover:border-[#77734B] hover:bg-[#F1F1EB]/60 transition-all group cursor-pointer">
             <FileText className="w-4 h-4 text-[#77734B] mb-1.5 group-hover:scale-110 transition-transform" />
-            <p className="text-xs font-bold text-[#2C2621]">Test History & Logs</p>
-            <p className="text-[10px] text-[#7A7067]">Past psychometric & aptitude attempts</p>
+            <p className="text-xs font-bold text-[#2C2621]">Career Profile Report</p>
+            <p className="text-[10px] text-[#7A7067]">View scores, strengths &amp; matched tracks</p>
           </Link>
 
           <Link href="/student/counselor" className="p-3.5 rounded-2xl bg-[#FAF6F0] border border-[#DFD7CB] hover:border-[#C6A18D] hover:bg-[#F9F4F0]/60 transition-all group cursor-pointer">

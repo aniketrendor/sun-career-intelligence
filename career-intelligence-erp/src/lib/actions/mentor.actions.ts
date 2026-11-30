@@ -55,21 +55,32 @@ export async function updateMentorProfile(
     return { success: false, error: userError.message || 'Failed to update user profile.' }
   }
 
-  // 2. Package metadata into counselor_profiles.designation JSON
-  const designationPayload = JSON.stringify({
-    title: data.title || 'Career & Faculty Mentor',
-    cabin: data.cabin || 'Academic Block, Faculty Cabin',
-    expertise: Array.isArray(data.expertise) ? data.expertise : [],
-    consultation_hours: data.consultation_hours || 'Mon & Wed: 02:00 PM - 04:30 PM',
-    bio: data.bio || ''
-  })
-
-  // Check if counselor_profile exists
+  // Check if counselor_profile exists and preserve existing slot/meet config
   const { data: existingCp } = await adminClient
     .from('counselor_profiles')
-    .select('id')
+    .select('id, designation')
     .eq('user_id', profile.id)
     .maybeSingle()
+
+  let existingMeta: Record<string, any> = {}
+  if (existingCp?.designation) {
+    try {
+      const parsed = JSON.parse(existingCp.designation)
+      if (parsed && typeof parsed === 'object') existingMeta = parsed
+    } catch {
+      // ignore non-JSON legacy designation
+    }
+  }
+
+  // Merge profile fields into counselor_profiles.designation JSON without wiping slots/meet config
+  const designationPayload = JSON.stringify({
+    ...existingMeta,
+    title: data.title || existingMeta.title || 'Career & Faculty Mentor',
+    cabin: data.cabin || existingMeta.cabin || 'Academic Block, Faculty Cabin',
+    expertise: Array.isArray(data.expertise) ? data.expertise : (existingMeta.expertise || []),
+    consultation_hours: data.consultation_hours || existingMeta.consultation_hours || 'Mon & Wed: 02:00 PM - 04:30 PM',
+    bio: data.bio ?? existingMeta.bio ?? ''
+  })
 
   if (existingCp) {
     const { error: cpError } = await adminClient
@@ -275,7 +286,7 @@ export async function saveCounselingSession(
 
   if (!['ADMIN', 'DEAN_HOD'].includes(profile.role)) {
     const { data: assignment } = await adminClient
-      .from('counselor_assignments')
+      .from('student_counselor_assignments')
       .select('id')
       .eq('counselor_id', profile.id)
       .eq('student_id', input.student_id)
@@ -416,7 +427,7 @@ export async function endorseCareerEvaluation(
   const endorsementText = `[ENDORSED: ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} by Prof. ${profile.full_name}]\nTarget Track: ${input.recommendedDomain} (${input.recommendedTrack})\nFaculty Note: ${input.endorsementNotes}`
 
   // Update notes on the active assignment
-  const { error: asgError } = await adminClient
+  const { data: updatedAsg, error: asgError } = await adminClient
     .from('student_counselor_assignments')
     .update({
       notes: endorsementText
@@ -424,9 +435,13 @@ export async function endorseCareerEvaluation(
     .eq('student_id', input.studentId)
     .eq('counselor_id', profile.id)
     .eq('status', 'ACTIVE')
+    .select('id')
 
   if (asgError) {
     return { success: false, error: asgError.message || 'Failed to register endorsement.' }
+  }
+  if (!updatedAsg || updatedAsg.length === 0) {
+    return { success: false, error: 'No active mentorship assignment found for this student.' }
   }
 
   // Send direct congratulatory notification to advisee

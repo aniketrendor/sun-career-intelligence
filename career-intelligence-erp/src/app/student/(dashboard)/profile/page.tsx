@@ -33,7 +33,7 @@ export default async function StudentProfilePage() {
       .from('enrollments')
       .select(`
         *,
-        program:programs(id, name, code, academic_year),
+        program:programs(id, name, code, academic_year, institution:institutions(name)),
         class:classes(id, name, code, semester)
       `)
       .eq('student_id', profile.id)

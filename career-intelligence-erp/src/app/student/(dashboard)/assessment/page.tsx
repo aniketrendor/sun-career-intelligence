@@ -26,7 +26,7 @@ export default async function StudentAssessmentPage() {
 
   const { data: studentProfile } = await supabase
     .from('student_profiles')
-    .select('current_program, institution, school, academic_year, education_level, status, stream_department')
+    .select('current_program, institution, school, academic_year, current_semester')
     .eq('user_id', profile.id)
     .maybeSingle()
 
@@ -38,16 +38,14 @@ export default async function StudentAssessmentPage() {
     .maybeSingle()
 
   const currentProg = studentProfile?.current_program || (enrollment?.program as any)?.name || ''
-  const isPG = (studentProfile?.education_level || '').toLowerCase().includes('postgraduate') ||
-               (studentProfile?.education_level || '').toLowerCase().includes('pg') ||
-               currentProg.toUpperCase().includes('M.') ||
+  const isPG = currentProg.toUpperCase().includes('M.') ||
                currentProg.toUpperCase().includes('MBA') ||
                currentProg.toUpperCase().includes('MCA') ||
                currentProg.toUpperCase().includes('MASTER') ||
                currentProg.toUpperCase().includes('PHD')
 
-  // Auto-detect student's academic background / stream from their school, department, and program
-  const schoolStr = `${studentProfile?.school || ''} ${studentProfile?.stream_department || ''}`.toLowerCase()
+  // Auto-detect student's academic background / stream from their school, institution, and program
+  const schoolStr = `${studentProfile?.school || ''} ${studentProfile?.institution || ''}`.toLowerCase()
   const progStr = currentProg.toLowerCase()
   let detectedStream: 'PCM' | 'PCB' | 'PCMB' | 'COM' | 'ARTS' | 'ALL' = 'ALL'
   let detectedField = studentProfile?.school || ''

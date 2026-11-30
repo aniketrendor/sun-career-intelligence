@@ -158,7 +158,7 @@ export function AvailabilityClient({
 
   const todayStr = new Date().toISOString().split('T')[0]
   const upcomingSessions = sessions.filter(
-    s => s.status === 'OPEN' || s.status === 'FOLLOW_UP' || (s.status !== 'RESOLVED' && s.session_date >= todayStr)
+    s => s.status !== 'RESOLVED' && (s.status === 'OPEN' || s.session_date >= todayStr)
   )
   const pastSessions = sessions.filter(
     s => s.status === 'RESOLVED' || (s.session_date < todayStr && s.status !== 'OPEN')
@@ -781,7 +781,7 @@ export function AvailabilityClient({
                 No completed or archived advisory sessions recorded yet.
               </Card>
             ) : (
-              <div className="border border-[#DFD7CB] rounded-3xl bg-white overflow-hidden shadow-xs">
+              <div className="border border-[#DFD7CB] rounded-3xl bg-white overflow-x-auto shadow-xs">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-[#FAF6F0] border-b border-[#DFD7CB] text-[#7A7067] font-semibold">
                     <tr>

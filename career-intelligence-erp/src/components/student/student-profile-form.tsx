@@ -49,7 +49,7 @@ export function StudentProfileForm({
   const [isPending, startTransition] = useTransition()
 
   // Clean initial phone to raw 10 digits
-  const rawPhone = (initialProfile?.phone || initialUser?.phone || '7030430756').replace(/\D/g, '')
+  const rawPhone = (initialProfile?.phone || initialUser?.phone || '').replace(/\D/g, '')
   const initial10DigitPhone = rawPhone.length === 12 && rawPhone.startsWith('91')
     ? rawPhone.slice(2)
     : rawPhone.slice(-10)
@@ -459,7 +459,6 @@ export function StudentProfileForm({
                 <div className="h-11 px-3 rounded-xl border border-[#DFD7CB] bg-white flex items-center gap-1.5 text-xs font-bold text-[#142033] shrink-0">
                   <Phone className="w-3.5 h-3.5 text-[#8C4E2D]" />
                   <span>+91</span>
-                  <ChevronDown className="w-3 h-3 text-[#7A7067] ml-0.5" />
                 </div>
                 <Input
                   name="phone_digits_input"

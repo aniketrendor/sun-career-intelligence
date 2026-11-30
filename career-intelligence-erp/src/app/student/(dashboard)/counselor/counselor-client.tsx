@@ -670,7 +670,7 @@ export function CounselorClient({
 
                     {/* 1-Click Calendar Sync Bar for Student */}
                     {isOpen && (
-                      <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px] text-[#7A7067] border-t border-[#DFD7CB]/50">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px] text-[#7A7067] border-t border-[#DFD7CB]/50">
                         <span className="font-semibold text-[#2C2621]">Sync to Your Calendar:</span>
                         <div className="flex items-center gap-1.5">
                           <a
@@ -859,7 +859,7 @@ export function CounselorClient({
                     <span>All slots for this advisor are fully booked on this date. Please pick another date or mentor.</span>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {mentorSlots.map(slot => {
                       const booked = isSlotBooked(slot)
                       const isSelected = selectedTimeSlot === slot
