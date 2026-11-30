@@ -336,7 +336,7 @@ export default function AssessmentBuilderPage() {
   }
 
   return (
-    <div className="space-y-5 font-sans pb-12">
+    <div className="space-y-5 font-sans">
       {/* Toast Alert */}
       {toastMessage && (
         <div className="fixed bottom-6 right-6 z-50 bg-[#2C2621] text-white px-5 py-3 rounded-2xl shadow-xl text-xs font-semibold flex items-center gap-2 border border-[#DFD7CB]/30 animate-in fade-in slide-in-from-bottom-3">
