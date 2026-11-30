@@ -26,10 +26,10 @@ ALTER TABLE public.referral_codes
 ALTER TABLE public.assessment_attempts
   ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
--- 3. Create fresher_leads table if not present
+-- 3. Create fresher_leads table if not present (and ensure student_id column exists if table was created manually)
 CREATE TABLE IF NOT EXISTS public.fresher_leads (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  student_id UUID NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  student_id UUID REFERENCES public.users(id) ON DELETE CASCADE,
   referral_code_id UUID REFERENCES public.referral_codes(id) ON DELETE SET NULL,
   key_code VARCHAR(100),
   full_name VARCHAR(255),
@@ -41,6 +41,11 @@ CREATE TABLE IF NOT EXISTS public.fresher_leads (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE public.fresher_leads
+  ADD COLUMN IF NOT EXISTS student_id UUID REFERENCES public.users(id) ON DELETE CASCADE;
+ALTER TABLE public.fresher_leads
+  ADD COLUMN IF NOT EXISTS referral_code_id UUID REFERENCES public.referral_codes(id) ON DELETE SET NULL;
 
 CREATE INDEX IF NOT EXISTS idx_fresher_leads_student_id ON public.fresher_leads(student_id);
 CREATE INDEX IF NOT EXISTS idx_fresher_leads_referral_code_id ON public.fresher_leads(referral_code_id);
@@ -150,6 +155,9 @@ CREATE POLICY "option_dimension_scores_admin_only" ON public.option_dimension_sc
         AND u.status = 'ACTIVE'
     )
   );
+
+ALTER TABLE public.student_versioned_attempts
+  ADD COLUMN IF NOT EXISTS student_id UUID REFERENCES public.users(id) ON DELETE CASCADE;
 
 DROP POLICY IF EXISTS "student_versioned_attempts_select" ON public.student_versioned_attempts;
 CREATE POLICY "student_versioned_attempts_select" ON public.student_versioned_attempts
