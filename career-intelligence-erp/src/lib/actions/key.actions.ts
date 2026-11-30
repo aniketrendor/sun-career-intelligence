@@ -226,6 +226,21 @@ export async function redeemAccessKey(rawKey: string): Promise<ActionResult> {
   }
 
   const keyType: KeyType = keyRecord.key_type || 'FRESHER_REFERRAL'
+
+  // Validate role compatibility BEFORE incrementing quota
+  if (profile.role === 'STUDENT' && keyType === 'MENTOR_LOGIN') {
+    return {
+      success: false,
+      error: 'This is a Mentor Access Key and cannot be used for a Student account.'
+    }
+  }
+  if (['MENTOR', 'COUNSELOR'].includes(profile.role) && keyType !== 'MENTOR_LOGIN') {
+    return {
+      success: false,
+      error: 'This key is not authorized for Mentor onboarding. Please use a Mentor Access Key issued by the Administrator.'
+    }
+  }
+
   const maxUses = keyRecord.max_uses || 20
   const currentCount = keyRecord.usage_count || 0
 
@@ -660,6 +675,20 @@ export async function deleteReferralKey(keyId: string): Promise<ActionResult> {
 }
 
 export async function purgeLegacyReferralKeys(): Promise<ActionResult> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { success: false, error: 'Authentication required.' }
+
+  const { data: profile } = await supabase
+    .from('users')
+    .select('id, role, status')
+    .eq('auth_user_id', user.id)
+    .single()
+
+  if (!profile || profile.status !== 'ACTIVE' || !['ADMIN', 'DEAN_HOD'].includes(profile.role)) {
+    return { success: false, error: 'Unauthorized: Administrator access required.' }
+  }
+
   const adminClient = await createAdminClient()
 
   // Delete all referral keys that are NOT MENTOR_LOGIN

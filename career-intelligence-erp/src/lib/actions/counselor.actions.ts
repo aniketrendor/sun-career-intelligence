@@ -202,6 +202,19 @@ export async function updateProgram(
   }
 
   const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { success: false, error: 'Authentication required.' }
+
+  const { data: caller } = await supabase
+    .from('users')
+    .select('id, role, status')
+    .eq('auth_user_id', user.id)
+    .single()
+
+  if (!caller || caller.status !== 'ACTIVE' || !['ADMIN', 'DEAN_HOD', 'COUNSELOR', 'MENTOR'].includes(caller.role)) {
+    return { success: false, error: 'Unauthorized to update programs.' }
+  }
+
   const { error } = await supabase.from('programs').update(validation.data).eq('id', programId)
   if (error) return { success: false, error: 'Failed to update program.' }
 
@@ -369,6 +382,19 @@ export async function createReferralCode(
 
 export async function toggleReferralCode(codeId: string, enable: boolean): Promise<ActionResult> {
   const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { success: false, error: 'Authentication required.' }
+
+  const { data: caller } = await supabase
+    .from('users')
+    .select('id, role, status')
+    .eq('auth_user_id', user.id)
+    .single()
+
+  if (!caller || caller.status !== 'ACTIVE' || !['ADMIN', 'DEAN_HOD', 'COUNSELOR', 'MENTOR'].includes(caller.role)) {
+    return { success: false, error: 'Unauthorized to update referral codes.' }
+  }
+
   const { error } = await supabase
     .from('referral_codes')
     .update({ status: enable ? 'ACTIVE' : 'DISABLED' })

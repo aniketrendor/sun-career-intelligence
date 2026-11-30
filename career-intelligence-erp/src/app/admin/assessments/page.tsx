@@ -92,7 +92,7 @@ function AdminAssessmentsContent() {
         const supabase = createClient()
         const { data: attempts, error } = await supabase
           .from('assessment_attempts')
-          .select('id, status, created_at')
+          .select('id, status, started_at')
 
         if (error) {
           console.error('Error fetching live assessment attempts:', error)

@@ -1,10 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createAdminClient } from '@/lib/supabase/server'
+import { createClient, createAdminClient } from '@/lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
   try {
+    const authClient = await createClient()
+    const { data: { user } } = await authClient.auth.getUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
+    }
+
     const { searchParams } = new URL(request.url)
     const code = searchParams.get('code')
     const programId = searchParams.get('id')
@@ -52,6 +58,6 @@ export async function GET(request: NextRequest) {
     }, { status: 404 })
   } catch (err: any) {
     console.error('Error fetching approved syllabus PDF:', err)
-    return NextResponse.json({ error: 'Failed to retrieve approved syllabus PDF', details: err.message }, { status: 500 })
+    return NextResponse.json({ error: 'Failed to retrieve approved syllabus PDF' }, { status: 500 })
   }
 }

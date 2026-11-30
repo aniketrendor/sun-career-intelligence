@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/server'
 
@@ -5,12 +6,20 @@ import { createAdminClient } from '@/lib/supabase/server'
 // Usage: POST /api/bootstrap with { email, secret }
 // After use, disable this endpoint or protect it further
 
+function isValidSecret(provided: unknown, expected: string | undefined): boolean {
+  if (typeof provided !== 'string' || !expected) return false
+  const a = Buffer.from(provided)
+  const b = Buffer.from(expected)
+  if (a.length !== b.length) return false
+  return timingSafeEqual(a, b)
+}
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
     const { email, secret } = body
 
-    if (!secret || secret !== process.env.BOOTSTRAP_SECRET) {
+    if (!isValidSecret(secret, process.env.BOOTSTRAP_SECRET)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 

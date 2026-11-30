@@ -69,8 +69,13 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(callbackUrl)
   }
 
+  // Allow API routes through (each API route enforces its own auth/role checks and returns JSON 401/403)
+  if (pathname.startsWith('/api/')) {
+    return supabaseResponse
+  }
+
   // Public routes - accessible without auth
-  const publicRoutes = ['/login', '/signup', '/forgot-password', '/auth/callback', '/pending-approval', '/waiting-room', '/student/fresher/report', '/privacy', '/terms']
+  const publicRoutes = ['/login', '/signup', '/auth/callback', '/auth/update-password', '/pending-approval', '/waiting-room', '/onboarding', '/privacy', '/terms']
   const isPublicRoute = pathname === '/' || publicRoutes.some(route => pathname.startsWith(route))
 
   // If not authenticated
@@ -81,26 +86,26 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  // If authenticated but on public auth route (not landing, legal, or pending), redirect to appropriate dashboard
-  if (isPublicRoute && pathname !== '/' && pathname !== '/pending-approval' && pathname !== '/student/fresher/report' && pathname !== '/privacy' && pathname !== '/terms') {
-    let userRole = request.cookies.get('app_user_role')?.value
-    let userStatus = request.cookies.get('app_user_status')?.value
+  // Always fetch authoritative role & status from DB (never trust client-editable cookies)
+  const { data: profile } = await supabase
+    .from('users')
+    .select('role, status')
+    .eq('auth_user_id', user.id)
+    .maybeSingle()
 
-    if (!userRole || !userStatus) {
-      const { data: profile } = await supabase
-        .from('users')
-        .select('role, status')
-        .eq('auth_user_id', user.id)
-        .single()
+  const userRole = profile?.role ? String(profile.role) : null
+  const userStatus = profile?.status ? String(profile.status) : null
 
-      if (profile && profile.role && profile.status) {
-        userRole = String(profile.role)
-        userStatus = String(profile.status)
-        supabaseResponse.cookies.set('app_user_role', userRole, { path: '/', maxAge: 60 * 60 * 24 * 7, sameSite: 'lax' })
-        supabaseResponse.cookies.set('app_user_status', userStatus, { path: '/', maxAge: 60 * 60 * 24 * 7, sameSite: 'lax' })
-      }
-    }
-
+  // If authenticated but on public auth route (not landing, legal, onboarding, update-password, or pending), redirect to appropriate dashboard
+  if (
+    isPublicRoute &&
+    pathname !== '/' &&
+    pathname !== '/pending-approval' &&
+    pathname !== '/onboarding' &&
+    pathname !== '/auth/update-password' &&
+    pathname !== '/privacy' &&
+    pathname !== '/terms'
+  ) {
     if (userRole && userStatus) {
       if (userStatus === 'PENDING') {
         const url = request.nextUrl.clone()
@@ -116,30 +121,13 @@ export async function middleware(request: NextRequest) {
 
   // Role-based route protection
   if (!isPublicRoute) {
-    let userRole = request.cookies.get('app_user_role')?.value
-    let userStatus = request.cookies.get('app_user_status')?.value
-
     if (!userRole || !userStatus) {
-      const { data: profile } = await supabase
-        .from('users')
-        .select('role, status')
-        .eq('auth_user_id', user.id)
-        .single()
-
-      if (!profile || !profile.role || !profile.status) {
-        // User authenticated but no profile yet (new user)
-        if (!pathname.startsWith('/onboarding')) {
-          const url = request.nextUrl.clone()
-          url.pathname = '/onboarding'
-          return NextResponse.redirect(url)
-        }
-        return supabaseResponse
+      if (!pathname.startsWith('/onboarding')) {
+        const url = request.nextUrl.clone()
+        url.pathname = '/onboarding'
+        return NextResponse.redirect(url)
       }
-
-      userRole = String(profile.role)
-      userStatus = String(profile.status)
-      supabaseResponse.cookies.set('app_user_role', userRole, { path: '/', maxAge: 60 * 60 * 24 * 7, sameSite: 'lax' })
-      supabaseResponse.cookies.set('app_user_status', userStatus, { path: '/', maxAge: 60 * 60 * 24 * 7, sameSite: 'lax' })
+      return supabaseResponse
     }
 
     if (userStatus === 'PENDING') {
@@ -159,22 +147,20 @@ export async function middleware(request: NextRequest) {
     }
 
     // Enforce role-based routing
-    if (userRole) {
-      if (pathname.startsWith('/student') && userRole !== 'STUDENT') {
-        const url = request.nextUrl.clone()
-        url.pathname = getDashboardPath(userRole)
-        return NextResponse.redirect(url)
-      }
-      if (pathname.startsWith('/mentor') && !['MENTOR', 'COUNSELOR', 'ADMIN', 'DEAN_HOD'].includes(userRole)) {
-        const url = request.nextUrl.clone()
-        url.pathname = getDashboardPath(userRole)
-        return NextResponse.redirect(url)
-      }
-      if (pathname.startsWith('/admin') && !['ADMIN', 'DEAN_HOD'].includes(userRole)) {
-        const url = request.nextUrl.clone()
-        url.pathname = getDashboardPath(userRole)
-        return NextResponse.redirect(url)
-      }
+    if (pathname.startsWith('/student') && userRole !== 'STUDENT') {
+      const url = request.nextUrl.clone()
+      url.pathname = getDashboardPath(userRole)
+      return NextResponse.redirect(url)
+    }
+    if (pathname.startsWith('/mentor') && !['MENTOR', 'COUNSELOR', 'ADMIN', 'DEAN_HOD'].includes(userRole)) {
+      const url = request.nextUrl.clone()
+      url.pathname = getDashboardPath(userRole)
+      return NextResponse.redirect(url)
+    }
+    if (pathname.startsWith('/admin') && !['ADMIN', 'DEAN_HOD'].includes(userRole)) {
+      const url = request.nextUrl.clone()
+      url.pathname = getDashboardPath(userRole)
+      return NextResponse.redirect(url)
     }
   }
 

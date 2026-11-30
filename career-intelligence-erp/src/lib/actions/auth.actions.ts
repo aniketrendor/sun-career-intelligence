@@ -35,7 +35,6 @@ const signupSchema = z.object({
   email: z.string().email(),
   password: z.string().min(8),
   full_name: z.string().min(2),
-  role: z.enum(['STUDENT', 'DEAN_HOD']),
 })
 
 export type AuthActionResult = {
@@ -145,21 +144,15 @@ export async function signInWithGoogleOneTap(
       .eq('auth_user_id', data.user.id)
       .maybeSingle()
 
-    // If first-time user, auto-provision role
+    // If first-time user, always auto-provision as STUDENT (ignore client-supplied targetRole)
     if (!profile) {
-      const role = (
-        targetRole === 'mentor' || targetRole === 'COUNSELOR'
-          ? 'COUNSELOR'
-          : targetRole === 'admin' || targetRole === 'DEAN_HOD'
-          ? 'DEAN_HOD'
-          : 'STUDENT'
-      ) as 'STUDENT' | 'COUNSELOR' | 'DEAN_HOD'
+      const role = 'STUDENT' as const
 
       const fullName =
         data.user.user_metadata?.full_name ||
         data.user.user_metadata?.name ||
         data.user.email?.split('@')[0] ||
-        (role === 'COUNSELOR' ? 'Mentor' : role === 'DEAN_HOD' ? 'Admin' : 'Student')
+        'Student'
 
       const avatarUrl =
         data.user.user_metadata?.avatar_url ||
@@ -181,22 +174,9 @@ export async function signInWithGoogleOneTap(
 
       if (!createError && newUser) {
         profile = newUser
-        if (role === 'STUDENT') {
-          await adminClient.from('student_profiles').insert({
-            user_id: newUser.id,
-          })
-        } else if (role === 'COUNSELOR') {
-          await adminClient.from('counselor_profiles').insert({
-            user_id: newUser.id,
-            designation: 'Career & Admissions Mentor',
-            can_manage_assessments: true,
-          })
-        } else if (role === 'DEAN_HOD') {
-          await adminClient.from('dean_hod_profiles').insert({
-            user_id: newUser.id,
-            designation: 'Institutional Administrator',
-          })
-        }
+        await adminClient.from('student_profiles').insert({
+          user_id: newUser.id,
+        })
 
         // Audit log
         await adminClient.from('audit_logs').insert({
@@ -241,14 +221,14 @@ export async function signUpWithEmail(
     email: formData.get('email'),
     password: formData.get('password'),
     full_name: formData.get('full_name'),
-    role: formData.get('role'),
   })
 
   if (!validation.success) {
     return { success: false, error: validation.error.errors[0].message }
   }
 
-  const { email, password, full_name, role } = validation.data
+  const { email, password, full_name } = validation.data
+  const role = 'STUDENT' as const
   const supabase = await createClient()
   const adminClient = await createAdminClient()
   const appUrl = await getAppUrl()
@@ -264,7 +244,7 @@ export async function signUpWithEmail(
     return { success: false, error: authError?.message || 'Failed to create account.' }
   }
 
-  // Create application profile
+  // Create application profile (public signup is strictly STUDENT)
   const status = 'ACTIVE'
   const { data: userRecord, error: profileError } = await adminClient
     .from('users')
@@ -282,16 +262,7 @@ export async function signUpWithEmail(
     return { success: false, error: 'Failed to create user profile.' }
   }
 
-  // Create role-specific profile
-  if (role === 'STUDENT') {
-    await adminClient.from('student_profiles').insert({ user_id: userRecord.id })
-  } else if (role === 'DEAN_HOD') {
-    const designation = formData.get('designation') as string || 'Admin / Academic Leadership'
-    await adminClient.from('dean_hod_profiles').insert({
-      user_id: userRecord.id,
-      designation,
-    })
-  }
+  await adminClient.from('student_profiles').insert({ user_id: userRecord.id })
 
   await adminClient.from('audit_logs').insert({
     actor_user_id: userRecord.id,
@@ -302,12 +273,7 @@ export async function signUpWithEmail(
   })
 
   revalidatePath('/', 'layout')
-  const redirectTo = ['ADMIN', 'DEAN_HOD'].includes(role)
-    ? '/admin/dashboard'
-    : ['MENTOR', 'COUNSELOR'].includes(role)
-    ? '/mentor/dashboard'
-    : '/student/dashboard'
-  return { success: true, redirectTo }
+  return { success: true, redirectTo: '/student/dashboard' }
 }
 
 export async function signOut(): Promise<void> {
@@ -386,7 +352,7 @@ export async function verifyOtpCode(
     return { success: false, error: error?.message || 'Invalid or expired OTP code.' }
   }
 
-  // Ensure app profile exists (auto-provisioning for new users)
+  // Ensure app profile exists (new OTP users are always provisioned as STUDENT)
   const adminClient = await createAdminClient()
   const { data: existingProfile } = await adminClient
     .from('users')
@@ -401,27 +367,14 @@ export async function verifyOtpCode(
         auth_user_id: data.user.id,
         email: data.user.email!,
         full_name: data.user.email!.split('@')[0],
-        role: targetRole,
+        role: 'STUDENT',
         status: 'ACTIVE',
       })
       .select()
       .single()
 
     if (newProfile) {
-      if (targetRole === 'STUDENT') {
-        await adminClient.from('student_profiles').insert({ user_id: newProfile.id })
-      } else if (targetRole === 'COUNSELOR') {
-        await adminClient.from('counselor_profiles').insert({
-          user_id: newProfile.id,
-          designation: 'Career & Admissions Mentor',
-          can_manage_assessments: true,
-        })
-      } else if (targetRole === 'DEAN_HOD') {
-        await adminClient.from('dean_hod_profiles').insert({
-          user_id: newProfile.id,
-          designation: 'Institutional Administrator',
-        })
-      }
+      await adminClient.from('student_profiles').insert({ user_id: newProfile.id })
     }
   }
 

@@ -19,22 +19,15 @@ export async function GET(request: Request) {
         .eq('auth_user_id', data.user.id)
         .single()
 
-      // If this is a first-time Google sign-in user, auto-provision with selected target role
+      // If this is a first-time Google sign-in user, auto-provision as STUDENT only (never trust query-string role)
       if (!profile) {
-        const rawTargetRole = searchParams.get('target_role') || 'STUDENT'
-        const role = (
-          rawTargetRole === 'mentor' || rawTargetRole === 'COUNSELOR'
-            ? 'COUNSELOR'
-            : rawTargetRole === 'admin' || rawTargetRole === 'DEAN_HOD'
-            ? 'DEAN_HOD'
-            : 'STUDENT'
-        ) as 'STUDENT' | 'COUNSELOR' | 'DEAN_HOD'
+        const role = 'STUDENT' as const
 
         const fullName =
           data.user.user_metadata?.full_name ||
           data.user.user_metadata?.name ||
           data.user.email?.split('@')[0] ||
-          (role === 'COUNSELOR' ? 'Mentor' : role === 'DEAN_HOD' ? 'Admin' : 'Student')
+          'Student'
 
         const avatarUrl =
           data.user.user_metadata?.avatar_url ||
@@ -56,22 +49,9 @@ export async function GET(request: Request) {
 
         if (!createError && newUser) {
           profile = newUser
-          if (role === 'STUDENT') {
-            await adminClient.from('student_profiles').insert({
-              user_id: newUser.id,
-            })
-          } else if (role === 'COUNSELOR') {
-            await adminClient.from('counselor_profiles').insert({
-              user_id: newUser.id,
-              designation: 'Career & Admissions Mentor',
-              can_manage_assessments: true,
-            })
-          } else if (role === 'DEAN_HOD') {
-            await adminClient.from('dean_hod_profiles').insert({
-              user_id: newUser.id,
-              designation: 'Institutional Administrator',
-            })
-          }
+          await adminClient.from('student_profiles').insert({
+            user_id: newUser.id,
+          })
 
           // Log audit
           await adminClient.from('audit_logs').insert({

@@ -60,8 +60,16 @@ export async function POST(request: NextRequest) {
 
       const file = formData.get('file') as File | null
 
-      // If a file was uploaded, upload to Google Drive via Apps Script
+      // If a file was uploaded, validate MIME type & size, then upload to Google Drive via Apps Script
       if (file && file.size > 0) {
+        const MAX_BYTES = 15 * 1024 * 1024
+        if (file.size > MAX_BYTES) {
+          return NextResponse.json({ error: 'Uploaded file exceeds the 15MB limit.' }, { status: 400 })
+        }
+        const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
+        if (!isPdf) {
+          return NextResponse.json({ error: 'Only PDF files are permitted.' }, { status: 400 })
+        }
         filename = file.name
         const buffer = Buffer.from(await file.arrayBuffer())
 

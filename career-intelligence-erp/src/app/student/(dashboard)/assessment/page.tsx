@@ -1,6 +1,12 @@
 import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { TwoStageAssessmentView } from '@/components/student/assessment/two-stage-assessment-view'
+import { getPublishedAssessmentSnapshot } from '@/lib/actions/assessment.actions'
+import {
+  computeDimensionProfile,
+  scoreAllDomains,
+  computeFinalDomainScores
+} from '@/lib/services/career-scoring-engine'
 
 export const dynamic = 'force-dynamic'
 
@@ -70,11 +76,13 @@ export default async function StudentAssessmentPage() {
   const initialPreviousField = detectedField || (isPG ? 'General / Multi-Disciplinary' : '')
   const initialHighestQual = isPG ? "Bachelor's degree" : "Class 12"
 
-  async function saveAttemptAction(attemptData: any) {
+  const publishedSnapshot = await getPublishedAssessmentSnapshot('sun-career-2stage')
+
+  async function saveAttemptAction(attemptData: any): Promise<{ success: boolean; error?: string }> {
     'use server'
     const sb = await createClient()
     const { data: { user: authUser } } = await sb.auth.getUser()
-    if (!authUser) return
+    if (!authUser) return { success: false, error: 'Authentication required.' }
 
     const { data: userRec } = await sb
       .from('users')
@@ -82,11 +90,29 @@ export default async function StudentAssessmentPage() {
       .eq('auth_user_id', authUser.id)
       .single()
 
-    if (!userRec) return
+    if (!userRec) return { success: false, error: 'User profile not found.' }
 
     const admin = await createAdminClient()
 
     try {
+      // Load authoritative snapshot so scores are recomputed server-side
+      const activeSnap = await getPublishedAssessmentSnapshot('sun-career-2stage')
+      const s1Answers = (attemptData?.s1Answers || {}) as Record<string, string[]>
+      const s2Answers = (attemptData?.s2Answers || {}) as Record<string, string[]>
+      const s2Items = Array.isArray(attemptData?.s2Items) ? attemptData.s2Items : []
+
+      const serverDims = computeDimensionProfile(s1Answers, activeSnap.payload.stage1Questions)
+      const serverS1Domains = scoreAllDomains(serverDims.scores)
+      const serverFinalDomains =
+        s2Items.length > 0
+          ? computeFinalDomainScores(serverS1Domains, s2Items, s2Answers)
+          : serverS1Domains.map((d) => ({ ...d, finalScore: d.stage1Fit }))
+
+      const startedAtMs = attemptData?.startedAt ? new Date(attemptData.startedAt).getTime() : NaN
+      const elapsedSeconds = Number.isFinite(startedAtMs)
+        ? Math.min(7200, Math.max(10, Math.round((Date.now() - startedAtMs) / 1000)))
+        : 1200
+
       // 1. Ensure or retrieve active assessment version
       const { data: version } = await admin
         .from('assessment_versions')
@@ -104,7 +130,7 @@ export default async function StudentAssessmentPage() {
           status: 'COMPLETED',
           completed_at: new Date().toISOString(),
           last_saved_at: new Date().toISOString(),
-          time_spent_seconds: 1200,
+          time_spent_seconds: elapsedSeconds,
           is_locked: true,
         }, { onConflict: 'student_id,version_id' })
         .select('id')
@@ -112,6 +138,7 @@ export default async function StudentAssessmentPage() {
 
       if (attemptErr) {
         console.error('Error recording attempt:', attemptErr)
+        return { success: false, error: 'Failed to save assessment attempt.' }
       }
 
       const attemptId = attemptRecord?.id
@@ -128,7 +155,11 @@ export default async function StudentAssessmentPage() {
         }
       }
 
-      const topDomains: Array<{ id: string; name: string; score: number }> = attemptData.topDomains || []
+      const topDomains = serverFinalDomains.slice(0, 10).map((d) => ({
+        id: d.id,
+        name: d.name,
+        score: (d as any).finalScore ?? d.stage1Fit,
+      }))
       const primaryDomainName = topDomains[0]?.name || ''
       const secondaryDomainName = topDomains[1]?.name || ''
 
@@ -157,6 +188,7 @@ export default async function StudentAssessmentPage() {
 
       if (cpErr) {
         console.error('Error upserting career_profile:', cpErr)
+        return { success: false, error: 'Failed to save career profile.' }
       }
 
       // 5. Upsert domain scores (top 5 to 10)
@@ -186,6 +218,7 @@ export default async function StudentAssessmentPage() {
 
           if (dsErr) {
             console.error('Error upserting domain_scores:', dsErr)
+            return { success: false, error: 'Failed to save domain scores.' }
           }
         }
       }
@@ -200,14 +233,17 @@ export default async function StudentAssessmentPage() {
         })
         .eq('user_id', userRec.id)
 
-      console.log('Successfully saved full career assessment attempt & profiles for student:', userRec.id)
+      return { success: true }
     } catch (e) {
       console.error('Unexpected error saving assessment attempt:', e)
+      return { success: false, error: 'Unexpected server error while saving assessment.' }
     }
   }
 
   return (
     <TwoStageAssessmentView
+      studentId={profile.id}
+      publishedSnapshot={publishedSnapshot.payload}
       initialStudentName={profile.full_name || ''}
       initialPathway={isPG ? 'PG' : 'UG'}
       initialStream={detectedStream}

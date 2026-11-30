@@ -28,17 +28,12 @@ export default async function StudentDashboardLayout({ children }: { children: R
     console.error('Error fetching user profile in student layout:', e)
   }
 
-  // Fallback profile if record not yet synchronized
-  const activeProfile = profile || {
-    id: user.id,
-    role: 'STUDENT',
-    status: 'ACTIVE',
-    full_name: (user.user_metadata as any)?.full_name || user.email?.split('@')[0] || 'Student',
-    email: user.email || '',
-  }
+  if (!profile) redirect('/onboarding')
+  if (profile.role !== 'STUDENT') redirect('/login')
+  if (profile.status === 'PENDING') redirect('/pending-approval')
+  if (profile.status !== 'ACTIVE') redirect('/login')
 
-  if (activeProfile.role !== 'STUDENT' && profile) redirect('/login')
-  if (activeProfile.status !== 'ACTIVE') redirect('/pending-approval')
+  const activeProfile = profile
 
   let unreadCount = 0
   try {

@@ -262,6 +262,31 @@ export async function saveCounselingSession(
 
   let sessionRecordId = input.sessionId
 
+  // Verify target student exists and is assigned to this mentor (unless caller is ADMIN/DEAN_HOD)
+  const { data: targetStudent } = await adminClient
+    .from('users')
+    .select('id, role')
+    .eq('id', input.student_id)
+    .single()
+
+  if (!targetStudent || targetStudent.role !== 'STUDENT') {
+    return { success: false, error: 'Invalid target student.' }
+  }
+
+  if (!['ADMIN', 'DEAN_HOD'].includes(profile.role)) {
+    const { data: assignment } = await adminClient
+      .from('counselor_assignments')
+      .select('id')
+      .eq('counselor_id', profile.id)
+      .eq('student_id', input.student_id)
+      .eq('status', 'ACTIVE')
+      .maybeSingle()
+
+    if (!assignment) {
+      return { success: false, error: 'Unauthorized: student is not assigned to your mentorship cohort.' }
+    }
+  }
+
   if (input.sessionId) {
     // Update existing session
     const { error: updateError } = await adminClient

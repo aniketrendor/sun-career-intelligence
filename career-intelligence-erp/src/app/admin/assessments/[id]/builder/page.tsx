@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useEffect } from 'react'
 import Link from 'next/link'
+import { useParams } from 'next/navigation'
 import {
   Sparkles, Plus, Layers, Clock, CheckCircle2,
   AlertCircle, ArrowRight, ArrowLeft, Copy, Edit3, BarChart3, Eye, FileText,
@@ -34,6 +35,10 @@ import {
   computeDimensionProfile,
   scoreAllDomains
 } from '@/lib/services/career-scoring-engine'
+import {
+  getPublishedAssessmentSnapshot,
+  publishAssessmentSnapshotAction
+} from '@/lib/actions/assessment.actions'
 
 interface Stage2CaseItem {
   id: string
@@ -49,10 +54,14 @@ interface Stage2CaseItem {
 }
 
 export default function AssessmentBuilderPage() {
+  const params = useParams()
+  const assessmentSlug = typeof params?.id === 'string' ? params.id : 'sun-career-2stage'
+
   // Assessment metadata
   const [assessmentName, setAssessmentName] = useState('SUN Two-Stage Career Exploration Assessment')
   const [versionNumber, setVersionNumber] = useState('1.0')
   const [status, setStatus] = useState<'DRAFT' | 'PUBLISHED'>('PUBLISHED')
+  const [isPublishing, setIsPublishing] = useState(false)
 
   // Top Mode Switcher: Builder Canvas vs Multi-Device Preview vs Response Analytics
   const [mode, setMode] = useState<'builder' | 'preview' | 'analytics'>('builder')
@@ -189,6 +198,22 @@ export default function AssessmentBuilderPage() {
 
     loadAttemptMetrics()
   }, [])
+
+  // Load latest published snapshot from Supabase
+  useEffect(() => {
+    let active = true
+    getPublishedAssessmentSnapshot(assessmentSlug).then((snap) => {
+      if (!active) return
+      setAssessmentName(snap.name)
+      setVersionNumber(snap.versionNumber)
+      setStatus(snap.status)
+      setQuestions(snap.payload.stage1Questions)
+      setSectorContexts(snap.payload.sectorContexts)
+      setDiscoveryCases(snap.payload.discoveryCases)
+      setS2Activities(snap.payload.stage2Activities)
+    })
+    return () => { active = false }
+  }, [assessmentSlug])
 
   // Focused Stage 1 question in canvas
   const currentQ = questions[selectedQIndex] || questions[0]
@@ -334,18 +359,40 @@ export default function AssessmentBuilderPage() {
     return issues
   }, [questions])
 
-  // Publish New Version Snapshot Action
-  const handlePublish = () => {
+  // Publish New Version Snapshot Action (persists to Supabase)
+  const handlePublish = async () => {
     const errors = linterIssues.filter((i) => i.type === 'error')
     if (errors.length > 0) {
       showToast(`Cannot publish: ${errors.length} critical linter error(s) must be resolved.`)
       return
     }
 
+    setIsPublishing(true)
     const nextVer = (parseFloat(versionNumber) + 0.1).toFixed(1)
-    setVersionNumber(nextVer)
-    setStatus('PUBLISHED')
-    showToast(`Assessment V${nextVer} successfully published! Immutable snapshot created.`)
+    try {
+      const res = await publishAssessmentSnapshotAction({
+        slug: assessmentSlug,
+        name: assessmentName,
+        versionNumber: nextVer,
+        payload: {
+          stage1Questions: questions,
+          sectorContexts,
+          discoveryCases,
+          stage2Activities: s2Activities,
+        },
+      })
+
+      if (!res.success) {
+        showToast(res.error || 'Failed to publish snapshot.')
+        return
+      }
+
+      setVersionNumber(nextVer)
+      setStatus('PUBLISHED')
+      showToast(`Assessment V${nextVer} published to Supabase! Students now see this version.`)
+    } finally {
+      setIsPublishing(false)
+    }
   }
 
   return (

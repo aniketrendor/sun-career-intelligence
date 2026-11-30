@@ -23,8 +23,12 @@ import {
   OPT_OUT_ID,
   OPTION_LIMIT,
   CareerDomain,
-  SandipMasterProgram
+  SandipMasterProgram,
+  Stage1Question,
+  SectorContext,
+  DiscoveryCase,
 } from '@/lib/data/su-career-data'
+import type { AssessmentSnapshotPayload } from '@/lib/actions/assessment.actions'
 import {
   computeDimensionProfile,
   scoreAllDomains,
@@ -46,6 +50,8 @@ import {
 const STORAGE_KEY = 'su_career_intelligence_erp_v1'
 
 interface TwoStageAssessmentViewProps {
+  studentId?: string
+  publishedSnapshot?: AssessmentSnapshotPayload
   initialStudentName?: string
   initialPathway?: 'UG' | 'PG'
   initialStream?: string
@@ -53,10 +59,12 @@ interface TwoStageAssessmentViewProps {
   initialSituation?: string
   initialPreviousField?: string
   initialHighestQualification?: string
-  onSaveAttempt?: (attemptData: any) => Promise<void>
+  onSaveAttempt?: (attemptData: any) => Promise<{ success: boolean; error?: string } | void>
 }
 
 export function TwoStageAssessmentView({
+  studentId,
+  publishedSnapshot,
   initialStudentName = '',
   initialPathway = 'UG',
   initialStream = '',
@@ -66,6 +74,11 @@ export function TwoStageAssessmentView({
   initialHighestQualification = '',
   onSaveAttempt
 }: TwoStageAssessmentViewProps) {
+  const activeStage1: Stage1Question[] = publishedSnapshot?.stage1Questions?.length
+    ? publishedSnapshot.stage1Questions
+    : STAGE1
+  const storageKey = studentId ? `${STORAGE_KEY}_${studentId}` : STORAGE_KEY
+  const [startedAt, setStartedAt] = useState<string>(() => new Date().toISOString())
   // Navigation / View State
   const [view, setView] = useState<'home' | 'stage1' | 'stage1Results' | 'stage2' | 'results' | 'domains' | 'programs'>('home')
 
@@ -125,12 +138,13 @@ export function TwoStageAssessmentView({
     setTimeout(() => setToastMessage(null), 3500)
   }
 
-  // Restore State from LocalStorage
+  // Restore State from LocalStorage (scoped per studentId)
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY)
+      const saved = localStorage.getItem(storageKey)
       if (saved) {
         const parsed = JSON.parse(saved)
+        if (parsed.startedAt) setStartedAt(parsed.startedAt)
         if (parsed.pathway) setPathway(parsed.pathway)
         if (parsed.applicantName) setApplicantName(parsed.applicantName)
         if (parsed.situation) setSituation(parsed.situation)
@@ -175,9 +189,10 @@ export function TwoStageAssessmentView({
         finalDomains,
         completed,
         view,
+        startedAt,
         savedAt: new Date().toISOString()
       }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
+      localStorage.setItem(storageKey, JSON.stringify(payload))
     } catch (e) {
       console.warn('LocalStorage save failed:', e)
     }
@@ -206,8 +221,9 @@ export function TwoStageAssessmentView({
   const handleRestart = () => {
     if (!confirm('Start a new assessment? Your current answers will be cleared.')) return
     try {
-      localStorage.removeItem(STORAGE_KEY)
+      localStorage.removeItem(storageKey)
     } catch (e) {}
+    setStartedAt(new Date().toISOString())
     setS1Index(0)
     setS1Answers({})
     setS1Dimensions(null)
@@ -272,7 +288,7 @@ export function TwoStageAssessmentView({
       return
     }
 
-    const dims = computeDimensionProfile(s1Answers)
+    const dims = computeDimensionProfile(s1Answers, activeStage1)
     const scoredDoms = scoreAllDomains(dims.scores)
     const initialCandidates = chooseCandidates(scoredDoms, studentProfile)
 
@@ -377,7 +393,7 @@ export function TwoStageAssessmentView({
 
     if (onSaveAttempt && s1Dimensions) {
       try {
-        await onSaveAttempt({
+        const res = await onSaveAttempt({
           pathway,
           applicantName,
           situation,
@@ -387,10 +403,16 @@ export function TwoStageAssessmentView({
           topDomains: finalized.slice(0, 10).map((d) => ({ id: d.id, name: d.name, score: d.finalScore })),
           s1Answers,
           s2Answers,
+          s2Items,
+          startedAt,
           completedAt: new Date().toISOString()
         })
+        if (res && res.success === false) {
+          showToast(res.error || 'Could not save assessment results to server.')
+        }
       } catch (e) {
         console.warn('Attempt auto-save to server failed:', e)
+        showToast('Could not save assessment results to server.')
       }
     }
   }
@@ -956,13 +978,13 @@ export function TwoStageAssessmentView({
             <Card className="border-[#DFD7CB] bg-white rounded-3xl p-5 space-y-4 lg:sticky lg:top-20">
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs font-bold text-[#2C2621]">
-                  <span>Case {s1Index + 1} of {STAGE1.length}</span>
-                  <span className="text-[#A36B40] font-black">{Math.round(((s1Index + 1) / STAGE1.length) * 100)}%</span>
+                  <span>Case {s1Index + 1} of {activeStage1.length}</span>
+                  <span className="text-[#A36B40] font-black">{Math.round(((s1Index + 1) / activeStage1.length) * 100)}%</span>
                 </div>
                 <div className="w-full h-2 rounded-full bg-[#DFD7CB]/40 overflow-hidden">
                   <div
                     className="h-full bg-gradient-to-r from-[#A36B40] to-[#C6A18D] transition-all duration-300 rounded-full"
-                    style={{ width: `${((s1Index + 1) / STAGE1.length) * 100}%` }}
+                    style={{ width: `${((s1Index + 1) / activeStage1.length) * 100}%` }}
                   />
                 </div>
               </div>
@@ -971,7 +993,7 @@ export function TwoStageAssessmentView({
                 <p className="text-[10px] font-bold uppercase tracking-wider text-[#7A7067]">Progress Levels</p>
                 {STAGE1_LEVEL_NAMES.map((lname, lidx) => {
                   const doneCount = Object.keys(s1Answers).filter((id) => {
-                    const idx = STAGE1.findIndex((x) => x.id === id)
+                    const idx = activeStage1.findIndex((x) => x.id === id)
                     return idx >= lidx * 6 && idx < (lidx + 1) * 6
                   }).length
                   const isCurrent = Math.floor(s1Index / 6) === lidx
@@ -1016,7 +1038,7 @@ export function TwoStageAssessmentView({
             {/* Main Question Card (3 cols) */}
             <div className="lg:col-span-3 space-y-4">
               {(() => {
-                const currentQ = STAGE1[s1Index]
+                const currentQ = activeStage1[s1Index]
                 if (!currentQ) return null
                 const selectedIds = s1Answers[currentQ.id] || []
                 const caseNarrative = pathway === 'UG' ? currentQ.ugCase : currentQ.pgCase
@@ -1160,7 +1182,7 @@ export function TwoStageAssessmentView({
                               delete copy[currentQ.id]
                               return copy
                             })
-                            if (s1Index < STAGE1.length - 1) {
+                            if (s1Index < activeStage1.length - 1) {
                               setS1Index((prev) => prev + 1)
                             } else {
                               handleFinishStage1()
@@ -1174,7 +1196,7 @@ export function TwoStageAssessmentView({
                         <Button
                           className="h-11 text-xs font-bold bg-[#A36B40] hover:bg-[#8E5B33] text-white rounded-2xl px-6 shadow-md shadow-[#A36B40]/20"
                           onClick={() => {
-                            if (s1Index < STAGE1.length - 1) {
+                            if (s1Index < activeStage1.length - 1) {
                               setS1Index((prev) => prev + 1)
                               window.scrollTo({ top: 0, behavior: 'smooth' })
                             } else {
@@ -1182,7 +1204,7 @@ export function TwoStageAssessmentView({
                             }
                           }}
                         >
-                          {s1Index === STAGE1.length - 1 ? 'View Stage 1 Results →' : 'Next →'}
+                          {s1Index === activeStage1.length - 1 ? 'View Stage 1 Results →' : 'Next →'}
                         </Button>
                       </div>
                     </div>
