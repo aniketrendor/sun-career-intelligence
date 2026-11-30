@@ -36,7 +36,6 @@ export default async function DeanDashboardPage() {
     { count: totalStudents },
     { count: totalMentors },
     { count: totalPrograms },
-    { count: totalClasses },
     { count: totalReferralCodes },
     { data: recentMentors },
     { data: recentEnrollments },
@@ -44,7 +43,6 @@ export default async function DeanDashboardPage() {
     supabase.from('users').select('id', { count: 'exact' }).eq('role', 'STUDENT').eq('status', 'ACTIVE'),
     supabase.from('users').select('id', { count: 'exact' }).in('role', ['MENTOR', 'COUNSELOR']).eq('status', 'ACTIVE'),
     supabase.from('programs').select('id', { count: 'exact' }),
-    supabase.from('classes').select('id', { count: 'exact' }),
     supabase.from('referral_codes').select('id', { count: 'exact' }),
     supabase.from('users').select(`
       id,
@@ -57,7 +55,6 @@ export default async function DeanDashboardPage() {
       id,
       created_at,
       program:programs(name, code),
-      class:classes(name),
       student:users!student_id(full_name, email)
     `).order('created_at', { ascending: false }).limit(5),
   ])
@@ -83,13 +80,6 @@ export default async function DeanDashboardPage() {
       icon: Building2,
       color: 'text-blue-700 bg-blue-50 border-blue-200',
       href: '/admin/programs',
-    },
-    {
-      label: 'Classes / Cohorts',
-      value: totalClasses || 0,
-      icon: Users,
-      color: 'text-purple-700 bg-purple-50 border-purple-200',
-      href: '/admin/classes',
     },
     {
       label: 'Referral Keys',
@@ -138,7 +128,7 @@ export default async function DeanDashboardPage() {
       </div>
 
       {/* KPI Stats Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map((s) => {
           const Icon = s.icon
           return (

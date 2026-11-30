@@ -62,7 +62,6 @@ const iconMap: Record<string, any> = {
   '/admin/mentors': Award,
   '/admin/programs': Building2,
   '/admin/syllabus': FileText,
-  '/admin/classes': ClipboardList,
   '/admin/referral-codes': KeyRound,
   '/admin/students': GraduationCap,
 
@@ -81,7 +80,6 @@ const iconMap: Record<string, any> = {
   '/dean/students': GraduationCap,
   '/dean/analytics': BarChart2,
   '/dean/programs': Building2,
-  '/dean/classes': ClipboardList,
   '/dean/referral-codes': KeyRound,
   '/dean/counselors': Award,
 }
