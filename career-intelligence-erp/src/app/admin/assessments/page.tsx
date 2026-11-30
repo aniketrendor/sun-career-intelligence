@@ -1362,44 +1362,125 @@ function AdminAssessmentsContent() {
                       />
 
                       {!opt.optOut && (
-                        <div className="flex items-center gap-2 flex-wrap text-xs">
-                          <span className="text-[10px] font-bold text-[#7A7067]">Primary (+3):</span>
-                          <select
-                            value={opt.primaryDim || 'D01'}
-                            onChange={(e) => {
-                              const updatedOpts = [...s1ActiveModal.options]
-                              const pdim = e.target.value
-                              updatedOpts[oidx].primaryDim = pdim
-                              updatedOpts[oidx].dims = { ...updatedOpts[oidx].dims, [pdim]: 3 }
-                              setS1ActiveModal({ ...s1ActiveModal, options: updatedOpts })
-                            }}
-                            className="h-7 px-2 rounded-md border border-[#DFD7CB] text-[11px] bg-white"
-                          >
-                            {DIMENSIONS.map((d) => (
-                              <option key={d.id} value={d.id}>
-                                {d.id} · {d.name}
-                              </option>
-                            ))}
-                          </select>
+                        <div className="space-y-2 mt-1">
+                          {/* Awards Header */}
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] font-black text-[#7A7067] uppercase tracking-wider flex items-center gap-1">
+                              <Tag className="w-3 h-3" /> Awards (Dimension Score Weights)
+                            </span>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="h-6 px-2 text-[10px] font-bold rounded-md border-[#DFD7CB] text-[#A36B40] hover:bg-[#FAF6F0]"
+                              onClick={() => {
+                                const updatedOpts = [...s1ActiveModal.options]
+                                // Pick first dimension not already in dims
+                                const usedKeys = Object.keys(updatedOpts[oidx].dims || {})
+                                const nextDim = DIMENSIONS.find(d => !usedKeys.includes(d.id))?.id || 'D01'
+                                updatedOpts[oidx].dims = { ...updatedOpts[oidx].dims, [nextDim]: 1 }
+                                setS1ActiveModal({ ...s1ActiveModal, options: updatedOpts })
+                              }}
+                            >
+                              <Plus className="w-3 h-3 mr-0.5" /> Add Award
+                            </Button>
+                          </div>
 
-                          <span className="text-[10px] font-bold text-[#7A7067] ml-2">Secondary (+1):</span>
-                          <select
-                            value={opt.secondaryDim || 'D02'}
-                            onChange={(e) => {
-                              const updatedOpts = [...s1ActiveModal.options]
-                              const sdim = e.target.value
-                              updatedOpts[oidx].secondaryDim = sdim
-                              updatedOpts[oidx].dims = { ...updatedOpts[oidx].dims, [sdim]: 1 }
-                              setS1ActiveModal({ ...s1ActiveModal, options: updatedOpts })
-                            }}
-                            className="h-7 px-2 rounded-md border border-[#DFD7CB] text-[11px] bg-white"
-                          >
-                            {DIMENSIONS.map((d) => (
-                              <option key={d.id} value={d.id}>
-                                {d.id} · {d.name}
-                              </option>
+                          {/* Current Awards Rows */}
+                          {Object.entries(opt.dims || {}).length === 0 && (
+                            <p className="text-[10px] italic text-[#7A7067] px-1">No dimension awards assigned yet. Click "Add Award" to begin.</p>
+                          )}
+                          <div className="space-y-1.5">
+                            {Object.entries(opt.dims || {}).map(([dimKey, dimVal], awardIdx) => (
+                              <div key={`${opt.id}-award-${dimKey}`} className="flex items-center gap-2 bg-white border border-[#DFD7CB] rounded-lg px-2 py-1.5">
+                                {/* Dimension selector */}
+                                <select
+                                  value={dimKey}
+                                  onChange={(e) => {
+                                    const updatedOpts = [...s1ActiveModal.options]
+                                    const oldDims = { ...updatedOpts[oidx].dims }
+                                    const newKey = e.target.value
+                                    const val = oldDims[dimKey]
+                                    delete oldDims[dimKey]
+                                    oldDims[newKey] = val
+                                    updatedOpts[oidx].dims = oldDims
+                                    // Keep primaryDim/secondaryDim in sync if needed
+                                    if (updatedOpts[oidx].primaryDim === dimKey) updatedOpts[oidx].primaryDim = newKey
+                                    if (updatedOpts[oidx].secondaryDim === dimKey) updatedOpts[oidx].secondaryDim = newKey
+                                    setS1ActiveModal({ ...s1ActiveModal, options: updatedOpts })
+                                  }}
+                                  className="flex-1 h-7 px-2 rounded-md border border-[#DFD7CB] text-[11px] bg-[#FAF6F0] font-medium text-[#2C2621] focus:outline-none"
+                                >
+                                  {DIMENSIONS.map((d) => (
+                                    <option key={d.id} value={d.id} disabled={d.id !== dimKey && Object.keys(opt.dims || {}).includes(d.id)}>
+                                      {d.id} · {d.name}
+                                    </option>
+                                  ))}
+                                </select>
+
+                                {/* Score input */}
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <span className="text-[10px] font-bold text-[#7A7067]">+</span>
+                                  <input
+                                    type="number"
+                                    min={1}
+                                    max={5}
+                                    value={dimVal}
+                                    onChange={(e) => {
+                                      const updatedOpts = [...s1ActiveModal.options]
+                                      const newVal = Math.max(1, Math.min(5, Number(e.target.value) || 1))
+                                      updatedOpts[oidx].dims = { ...updatedOpts[oidx].dims, [dimKey]: newVal }
+                                      // Keep primaryDim pointing to highest, secondaryDim to second highest
+                                      const entries = Object.entries(updatedOpts[oidx].dims).sort((a, b) => b[1] - a[1])
+                                      updatedOpts[oidx].primaryDim = entries[0]?.[0]
+                                      updatedOpts[oidx].secondaryDim = entries[1]?.[0]
+                                      setS1ActiveModal({ ...s1ActiveModal, options: updatedOpts })
+                                    }}
+                                    className="w-12 h-7 px-2 rounded-md border border-[#DFD7CB] text-[11px] font-bold text-[#A36B40] text-center bg-[#FAF6F0] focus:outline-none focus:border-[#A36B40]"
+                                  />
+                                </div>
+
+                                {/* Award preview pill */}
+                                <span className="text-[9px] font-bold bg-[#FAF6F0] text-[#A36B40] border border-[#DFD7CB] px-1.5 py-0.5 rounded-full shrink-0 hidden sm:inline-block">
+                                  {DIMENSIONS.find(d => d.id === dimKey)?.name || dimKey} (+{dimVal})
+                                </span>
+
+                                {/* Remove button */}
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-6 w-6 p-0 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-md shrink-0"
+                                  onClick={() => {
+                                    const updatedOpts = [...s1ActiveModal.options]
+                                    const newDims = { ...updatedOpts[oidx].dims }
+                                    delete newDims[dimKey]
+                                    updatedOpts[oidx].dims = newDims
+                                    const entries = Object.entries(newDims).sort((a, b) => b[1] - a[1])
+                                    updatedOpts[oidx].primaryDim = entries[0]?.[0]
+                                    updatedOpts[oidx].secondaryDim = entries[1]?.[0]
+                                    setS1ActiveModal({ ...s1ActiveModal, options: updatedOpts })
+                                  }}
+                                >
+                                  <X className="w-3 h-3" />
+                                </Button>
+                              </div>
                             ))}
-                          </select>
+                          </div>
+
+                          {/* Live Award Preview Strip */}
+                          {Object.keys(opt.dims || {}).length > 0 && (
+                            <div className="flex items-center gap-1.5 flex-wrap pt-1">
+                              <span className="text-[9px] font-black text-[#7A7067] uppercase">Preview:</span>
+                              {Object.entries(opt.dims || {})
+                                .sort((a, b) => b[1] - a[1])
+                                .map(([k, v]) => (
+                                  <span key={k} className="text-[10px] font-bold bg-[#FAF6F0] text-[#A36B40] border border-[#DFD7CB] px-2 py-0.5 rounded-full">
+                                    {DIMENSIONS.find(d => d.id === k)?.name || k} (+{v})
+                                  </span>
+                                ))}
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
